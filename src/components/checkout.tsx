@@ -149,7 +149,7 @@ const put = (url: string, file: File, onProgress: (p: number) => void) => new Pr
   x.send(file);
 });
 
-export function PrintForm({ services, fixed, options, shops, me, maxMb, maxFiles }: { services: (Service & { shop_services: { shop_id: string }[] })[]; fixed?: string; options: PrintOption[]; shops: ShopLite[]; me: Me | null; maxMb: number; maxFiles: number }) {
+export function PrintForm({ services, fixed, options, shops, me, manual, maxMb, maxFiles }: { services: (Service & { shop_services: { shop_id: string }[] })[]; fixed?: string; options: PrintOption[]; shops: ShopLite[]; me: Me | null; manual: boolean; maxMb: number; maxFiles: number }) {
   const t = useT(), l = useLocale(), router = useRouter(), a = useAction(), key = useRef(""), input = useRef<HTMLInputElement>(null);
   const [service, setService] = useState(fixed ?? services.find((s) => s.slug === "document")?.id ?? services[0]?.id ?? ""), [docs, setDocs] = useState<Doc[]>([]), [over, setOver] = useState(false), [fileErr, setFileErr] = useState("");
   const [cfg, setCfg] = useState<Record<string, string>>(() => Object.fromEntries(groups.map((g) => { const o = options.filter((x) => x.grp === g); return [g, (o.find((x) => x.is_default) ?? o[0])?.code ?? ""]; })));
@@ -157,10 +157,11 @@ export function PrintForm({ services, fixed, options, shops, me, maxMb, maxFiles
   const svc = services.find((s) => s.id === service), open = shops.filter((s) => svc?.shop_services.some((x) => x.shop_id === s.id)), ready = docs.filter((d) => d.pages && d.id), busyUp = docs.some((d) => !d.pages && !d.error);
   const config = { ...Object.fromEntries(Object.entries(cfg).filter(([, v]) => v)), finishing: fin, copies }, ask = JSON.stringify({ service, config: { ...config, pages }, pages: ready.length ? ready.map((d) => d.pages) : [pages] });
   useEffect(() => {
+    if (manual) return;
     let live = true;
     const id = setTimeout(() => { void estimate(JSON.parse(ask)).then((r) => { if (live) setEst({ key: ask, v: r.ok ? r.data : null }); }).catch(() => {}); }, 300);
     return () => { live = false; clearTimeout(id); };
-  }, [ask]);
+  }, [ask, manual]);
 
   async function add(files: FileList | null) {
     setFileErr("");
@@ -182,7 +183,7 @@ export function PrintForm({ services, fixed, options, shops, me, maxMb, maxFiles
     }));
     if (input.current) input.current.value = "";
   }
-  const v = est.key === ask ? est.v : null, quote = want || svc?.mode === "quote" || v?.quote;
+  const v = est.key === ask ? est.v : null, quote = manual || want || svc?.mode === "quote" || v?.quote;
   return (
     <form noValidate className="grid gap-10 lg:grid-cols-[1fr_22rem]" onSubmit={(e) => {
       e.preventDefault();
@@ -225,9 +226,9 @@ export function PrintForm({ services, fixed, options, shops, me, maxMb, maxFiles
       </div>
       <aside className="flex h-fit flex-col gap-5 rounded-card border border-line bg-surface p-6 lg:sticky lg:top-6" aria-live="polite">
         {quote
-          ? <div className="flex flex-col gap-2"><h2 className="text-2xl">{t("print.onQuote")}</h2><p className="text-muted">{t("print.onQuoteNote")}</p></div>
+          ? <div className="flex flex-col gap-2"><h2 className="text-2xl">{t(manual ? "print.shopPrice" : "print.onQuote")}</h2><p className="text-muted">{t("print.onQuoteNote")}</p></div>
           : <div className="flex flex-col gap-3"><Totals label={t("print.estimate")} total={v ? money(v.total_m, l) : "…"} rows={v ? [[t("print.pages"), String(v.pages)], [t("print.copies"), String(v.copies)]] : undefined} /><p className="text-muted">{t("print.estimateNote")}</p></div>}
-        {svc?.mode !== "quote" && !v?.quote && <label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={want} onChange={(e) => setWant(e.target.checked)} className="size-5 shrink-0 accent-accent" />{t("print.wantQuote")}</label>}
+        {!manual && svc?.mode !== "quote" && !v?.quote && <label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={want} onChange={(e) => setWant(e.target.checked)} className="size-5 shrink-0 accent-accent" />{t("print.wantQuote")}</label>}
         <p className="text-muted">{t("cart.cash")}</p><Agree /><Alert>{a.error}</Alert>
         <button className={btn()} disabled={a.busy || busyUp}>{a.busy ? t("checkout.sending") : t("print.send")}</button>
       </aside>

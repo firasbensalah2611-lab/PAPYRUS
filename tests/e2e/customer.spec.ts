@@ -62,7 +62,7 @@ test("a guest reserves, tracks from another device and cancels", async ({ page, 
   clean();
 });
 
-test("the PDF is really checked, then priced and sent", async ({ page }) => {
+test("the PDF is really checked, then sent to wait for the shop's price", async ({ page }) => {
   await page.goto("/fr/upload");
   const input = page.locator("#pdf");
   await input.setInputFiles({ name: "faux.pdf", mimeType: "application/pdf", buffer: Buffer.from("<html>not a pdf</html>") });
@@ -74,7 +74,8 @@ test("the PDF is really checked, then priced and sent", async ({ page }) => {
   await input.setInputFiles({ name: "cours.pdf", mimeType: "application/pdf", buffer: await pdf(4) });
   await expect(page.getByText(t("upload.pages", { n: 4 }))).toBeVisible();
   await page.locator('input[type=number]').first().fill("2");
-  await expect(page.locator("aside")).toContainText("0,800"); // 4 pages × 2 copies × 0.100
+  await expect(page.locator("aside")).toContainText(t("print.shopPrice")); // no automatic price
+  await expect(page.locator("aside")).not.toContainText("0,800");
   await page.locator("input[name=shop]").first().check();
   await page.locator("[name=name]").fill("Client Impression");
   await page.locator("[name=phone]").fill(phone());
@@ -84,7 +85,7 @@ test("the PDF is really checked, then priced and sent", async ({ page }) => {
   await page.locator("[name=email]").fill("print@papyrus.test");
   await page.getByRole("button", { name: t("print.send") }).click();
   await page.waitForURL(/\/fr\/order\/PAP-/);
-  await expect(page.getByText("0,800").first()).toBeVisible();
+  await expect(page.getByText(t("order.tbd")).first()).toBeVisible();
 });
 
 test("a student signs up by email, reserves academic material and saves a favourite", async ({ page }) => {

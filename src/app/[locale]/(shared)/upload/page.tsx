@@ -8,5 +8,5 @@ export async function generateMetadata({ params }: Params) { const { l, t } = aw
 export default async function Upload({ params }: Params) {
   const { t } = await lang(params);
   const [services, options, shops, set, me] = await Promise.all([getServices(), getPrintOptions(), getShops(), getSettings(), getMe()]);
-  return <><PageHead title={t("upload.title")} sub={t("upload.sub")} /><div className="wrap pb-16"><PrintForm services={services} options={options} shops={shops} me={me} maxMb={set.upload_max_mb} maxFiles={set.upload_max_files} /></div></>;
+  return <><PageHead title={t("upload.title")} sub={t("upload.sub")} /><div className="wrap pb-16"><PrintForm services={services} options={options} shops={shops} me={me} manual={set.manual_print_price} maxMb={set.upload_max_mb} maxFiles={set.upload_max_files} /></div></>;
 }

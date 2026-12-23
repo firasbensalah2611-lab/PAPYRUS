@@ -112,7 +112,7 @@ export async function setServiceShops(service: string, shops: string[]): Promise
 const settingRules: Record<string, z.ZodType> = {
   business: z.object({ name: z.string().trim().min(1).max(60), tagline_fr: z.string().max(200), tagline_ar: z.string().max(200), tagline_en: z.string().max(200), email: z.union([z.literal(""), z.email()]), phone: z.string().max(40), whatsapp: z.string().max(40), logo: z.string().max(200), facebook: z.union([z.literal(""), z.url({ protocol: /^https$/ })]), instagram: z.union([z.literal(""), z.url({ protocol: /^https$/ })]) }),
   languages: z.array(z.enum(["fr", "ar", "en"])).min(1), hero_customer: z.record(z.string(), z.string().max(300)), hero_student: z.record(z.string(), z.string().max(300)),
-  upload_max_mb: z.number().int().min(1).max(50), upload_max_files: z.number().int().min(1).max(20), document_retention_days: z.number().int().min(1).max(365), low_stock_default: z.number().int().min(0).max(1000),
+  manual_print_price: z.boolean(), upload_max_mb: z.number().int().min(1).max(50), upload_max_files: z.number().int().min(1).max(20), document_retention_days: z.number().int().min(1).max(365), low_stock_default: z.number().int().min(0).max(1000),
   analytics: z.object({ plausible_domain: z.string().regex(/^([a-z0-9-]+(\.[a-z0-9-]+)+)?$/) }), faculty_logo: z.object({ show: z.boolean(), path: z.string().max(200) }),
 };
 export async function saveSettings(values: Record<string, unknown>): Promise<Result> {

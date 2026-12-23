@@ -52,6 +52,7 @@ test("stock is corrected with a reason and moved between shops", async ({ page }
   await page.goto("/fr/admin/inventory");
   const box = main(page).getByLabel(a("in.pick"));
   await box.fill(code); await box.press("Enter");
+  await expect(main(page).locator("form strong").getByText(name)).toBeVisible();
   await main(page).getByLabel(a("in.kind")).selectOption("damaged");
   await page.locator("[name=qty]").fill("2");
   await press(page, a("save"));
@@ -77,7 +78,6 @@ test("a print request is quoted, accepted, produced, paid and collected", async 
   await guest.goto("/fr/upload");
   await guest.locator("#pdf").setInputFiles({ name: "these.pdf", mimeType: "application/pdf", buffer: await pdf(6) });
   await expect(guest.getByText(t("upload.pages", { n: 6 }))).toBeVisible();
-  await guest.getByLabel(t("print.wantQuote")).check();
   await guest.locator("input[name=shop]").first().check();
   for (const [k, v] of Object.entries({ name: "Client Devis", phone: phone(), email: "devis@papyrus.test" })) await guest.locator(`[name=${k}]`).fill(v);
   await guest.locator("[name=whatsapp]").check();
@@ -86,14 +86,17 @@ test("a print request is quoted, accepted, produced, paid and collected", async 
   await guest.waitForURL(/\/order\/PAP-/);
   const ref = guest.url().match(/PAP-[A-Z0-9-]+/)![0];
   await page.goto("/fr/admin/quotations");
-  await page.getByRole("link", { name: ref }).click();
+  const job = main(page).getByRole("listitem").filter({ has: page.getByRole("link", { name: ref }) });
   // The file opens through a short-lived private link only.
-  const [dl] = await Promise.all([page.waitForEvent("download"), press(page, a("or.download"))]);
+  const [dl] = await Promise.all([page.waitForEvent("download"), job.getByRole("button", { name: a("or.download") }).click()]);
   expect(dl.suggestedFilename()).toBe("these.pdf");
   const { data: doc } = await api().from("uploaded_documents").select("path").eq("filename", "these.pdf").order("created_at", { ascending: false }).limit(1).single();
   expect((await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/documents/${doc!.path}`)).ok).toBe(false);
-  await page.locator("[name=p_amount]").first().fill("45");
-  await press(page, a("or.sendQuote"));
+  await job.locator("[name=p_amount]").fill("45");
+  await job.getByRole("button", { name: a("q.send") }).click();
+  await expect(job).toHaveCount(0); // no longer waiting for a price
+  await main(page).getByRole("link", { name: ref }).click();
+  await page.waitForURL("**/admin/orders/*");
   await expect(main(page).getByText(a("q.sent"), { exact: true })).toBeVisible();
   await guest.reload();
   await expect(guest.getByText("45,000").first()).toBeVisible();

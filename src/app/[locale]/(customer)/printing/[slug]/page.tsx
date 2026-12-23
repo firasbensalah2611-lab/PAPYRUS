@@ -15,8 +15,8 @@ export default async function Service({ params }: P) {
   if (!s) notFound();
   const [services, options, shops, set, me] = await Promise.all([getServices(), getPrintOptions(), getShops(), getSettings(), getMe()]);
   return (
-    <><PageHead title={pick(s, "name", l)} sub={pick(s, "desc", l)}><p className="mt-3 flex flex-wrap gap-x-6 font-bold text-accent"><span>{t(s.mode === "quote" ? "print.quote" : "print.calc")}</span>{s.prep_hours && <span>{t("print.prep", { n: s.prep_hours })}</span>}</p></PageHead>
-      <div className="wrap pb-16"><PrintForm key={s.id} services={services} fixed={s.id} options={options} shops={shops} me={me} maxMb={set.upload_max_mb} maxFiles={set.upload_max_files} />
+    <><PageHead title={pick(s, "name", l)} sub={pick(s, "desc", l)}><p className="mt-3 flex flex-wrap gap-x-6 font-bold text-accent"><span>{t(set.manual_print_price ? "print.shopPrice" : s.mode === "quote" ? "print.quote" : "print.calc")}</span>{s.prep_hours && <span>{t("print.prep", { n: s.prep_hours })}</span>}</p></PageHead>
+      <div className="wrap pb-16"><PrintForm key={s.id} services={services} fixed={s.id} options={options} shops={shops} me={me} manual={set.manual_print_price} maxMb={set.upload_max_mb} maxFiles={set.upload_max_files} />
         <nav aria-label={t("print.other")} className="mt-16 border-t border-line pt-6"><h2 className="mb-2 text-2xl">{t("print.other")}</h2><div className="flex flex-wrap gap-x-6">{services.filter((x) => x.id !== s.id).map((x) => <Link key={x.id} href={`/${l}/printing/${x.slug}`} className="inline-flex min-h-11 items-center underline underline-offset-4">{pick(x, "name", l)}</Link>)}</div></nav>
       </div></>
   );

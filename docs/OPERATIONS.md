@@ -4,7 +4,7 @@
 
 1. **Cash Register**: open the register with the opening float.
 2. **Orders**: confirm new orders, start production, mark ready. Each step tells the customer, if they agreed.
-3. **Quotations**: set prices for requests marked "Price needed".
+3. **Quotations**: every uploaded file waits here under "Price needed". Open the file, type the price, press "Send price". The customer accepts or declines on their order page, and nothing is printed before that. To let the site calculate prices instead, untick the box in **Printing Services**.
 4. At pickup, open the order and press "Take ... and hand over". Stock, payment and receipt are recorded together.
 5. **POS** for counter sales. A barcode scanner works as a keyboard: click the search box and scan.
 6. Close the register with the counted cash. The difference is saved.

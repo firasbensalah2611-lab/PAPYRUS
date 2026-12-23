@@ -144,7 +144,8 @@ begin
   end loop;
   select r.per_page_m into rate from public.print_rates r
     where r.format = c ->> 'format' and r.color = c ->> 'color' and r.min_pages <= pages::bigint * copies order by r.min_pages desc limit 1;
-  if s.mode = 'quote' or missing or rate is null then
+  -- By default the shop looks at every file and sets its price. The owner can switch the online calculator back on.
+  if s.mode = 'quote' or missing or rate is null or coalesce((select value from public.settings where key = 'manual_print_price'), 'true'::jsonb) <> 'false'::jsonb then
     return jsonb_build_object('quote', true, 'total_m', null, 'pages', pages, 'sheets', sheets, 'copies', copies);
   end if;
   total := s.base_m + copies * (per_copy + rate::numeric * pages);

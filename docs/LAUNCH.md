@@ -67,7 +67,7 @@ The dashboard overview shows the first items and ticks them as you go.
 - [ ] Both shops: address, phone, opening hours, map link, pickup instructions
 - [ ] Contact email and phone in Settings
 - [ ] University, years and subjects
-- [ ] Printing prices per page, extras, and which shop offers what. An empty price means "by quotation"
+- [ ] Which shop offers which printing service. You price each uploaded file yourself; rates per page are only needed if you switch on the online calculator in Printing Services
 - [ ] First products with photos, costs and opening stock
 - [ ] Terms and Privacy: replace every `[...]` in all three languages and have them checked by a professional
 - [ ] Faculty logo: written agreement from the Faculty of Medicine of Sfax, or hide it in Website Content

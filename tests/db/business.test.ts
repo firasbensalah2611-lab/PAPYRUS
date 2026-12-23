@@ -142,6 +142,8 @@ describe("order lifecycle and cash", () => {
 });
 
 describe("printing", () => {
+  const manual = (on: boolean) => root("update settings set value=$1 where key='manual_print_price'", [JSON.stringify(on)]);
+  beforeAll(() => manual(false)); afterAll(() => manual(true));
   const cfg = { format: "a4", paper: "standard", quality: "80g", color: "bw", sides: "double", binding: "none", copies: 2 };
   const svc = async (slug: string) => (await root<{ id: string }>("select id from print_services where slug=$1", [slug]))[0].id;
   const est = async (slug: string, c: object, pages: number[]) => (await as<{ r: { quote: boolean; total_m: number | null } }>("anon", "select print_estimate($1,$2,$3) r", [await svc(slug), JSON.stringify(c), pages]))[0].r;
@@ -168,6 +170,19 @@ describe("printing", () => {
     await expect(place(A, [], { print: { ...print, session_hash: "someone-else" } })).rejects.toThrow("DOCUMENT_MISSING");
     const o = await place(A, [], { print });
     expect(await order(o.id)).toMatchObject({ total_m: 4000, status: "awaiting_confirmation", department: "printing" });
+  });
+  it("by default a file has no price until the shop sets it, even with rates in place", async () => {
+    await manual(true);
+    try {
+      expect(await est("document", cfg, [10])).toMatchObject({ quote: true, total_m: null, pages: 10 });
+      const session_hash = key(), [d] = await root<{ id: string }>("insert into uploaded_documents (session_hash,path,filename,pages,size_bytes,status) values ($1,$1,'a.pdf',20,1000,'valid') returning id", [session_hash]);
+      const o = await place(A, [], { print: { service_id: await svc("document"), config: cfg, document_ids: [d.id], session_hash } });
+      expect(await order(o.id)).toMatchObject({ total_m: null, status: "awaiting_confirmation" });
+      await expect(status(empA, o.id, "confirmed")).rejects.toThrow("PRICE_REQUIRED");
+      await as(empA, "select set_quote($1,6500)", [o.id]);
+      await as("service", "select respond_quote($1,true)", [o.id]);
+      expect(await order(o.id)).toMatchObject({ total_m: 6500, status: "confirmed" });
+    } finally { await manual(false); }
   });
   it("quotation: customer accepts, and only staff of the shop can price it", async () => {
     const print = { service_id: await svc("flyers"), config: { ...cfg, pages: 1 } };

@@ -13,7 +13,7 @@ export type Category = Database["public"]["Tables"]["categories"]["Row"];
 
 export type Business = { name: string; tagline_fr: string; tagline_ar: string; tagline_en: string; email: string; phone: string; whatsapp: string; logo: string; facebook: string; instagram: string };
 export type Settings = {
-  business: Business; languages: string[]; upload_max_mb: number; upload_max_files: number; document_retention_days: number;
+  business: Business; languages: string[]; manual_print_price: boolean; upload_max_mb: number; upload_max_files: number; document_retention_days: number;
   hero_customer: Record<string, string>; hero_student: Record<string, string>; analytics: { plausible_domain?: string };
   faculty_logo: { show: boolean; path: string };
 };
@@ -22,7 +22,7 @@ export const getSettings = cache(async (): Promise<Settings> => {
   const s = Object.fromEntries((data ?? []).map((r) => [r.key, r.value])) as unknown as Partial<Settings>;
   return {
     business: { name: "PAPYRUS", tagline_fr: "", tagline_ar: "", tagline_en: "", email: "", phone: "", whatsapp: "", logo: "", facebook: "", instagram: "", ...s.business },
-    languages: s.languages?.length ? s.languages : ["fr", "ar", "en"], upload_max_mb: Number(s.upload_max_mb ?? 30), upload_max_files: Number(s.upload_max_files ?? 5), document_retention_days: Number(s.document_retention_days ?? 30),
+    languages: s.languages?.length ? s.languages : ["fr", "ar", "en"], manual_print_price: s.manual_print_price !== false, upload_max_mb: Number(s.upload_max_mb ?? 30), upload_max_files: Number(s.upload_max_files ?? 5), document_retention_days: Number(s.document_retention_days ?? 30),
     hero_customer: s.hero_customer ?? {}, hero_student: s.hero_student ?? {}, analytics: s.analytics ?? {}, faculty_logo: s.faculty_logo ?? { show: false, path: "" },
   };
 });
