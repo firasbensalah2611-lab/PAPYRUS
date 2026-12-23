@@ -42,7 +42,7 @@ const who = z.object({
   agree: z.literal(true, { error: "AGREE_REQUIRED" }), locale: z.enum(locales), key: z.uuid(),
 });
 const printing = z.object({
-  service: z.uuid(), docs: z.array(z.uuid()).max(20), wantQuote: z.boolean(),
+  service: z.uuid(), docs: z.array(z.uuid()).max(20), wantQuote: z.boolean(), noFile: z.boolean(),
   config: z.object({
     format: z.string().max(40).optional(), paper: z.string().max(40).optional(), quality: z.string().max(40).optional(), color: z.string().max(40).optional(), sides: z.string().max(40).optional(), binding: z.string().max(40).optional(),
     finishing: z.array(z.string().max(40)).max(10), copies: z.number({ error: "BAD_PRINT_OPTIONS" }).int().min(1, "BAD_PRINT_OPTIONS").max(5000, "BAD_PRINT_OPTIONS"), pages: z.number({ error: "BAD_PRINT_OPTIONS" }).int().min(1, "BAD_PRINT_OPTIONS").max(5000, "BAD_PRINT_OPTIONS"),
@@ -70,7 +70,12 @@ export async function reserve(input: unknown): Promise<Result<string>> {
 export async function requestPrint(input: unknown): Promise<Result<string>> {
   const p = who.extend({ print: printing }).safeParse(input);
   if (!p.success) return code(p.error);
-  const { service, docs, wantQuote, config } = p.data.print;
+  const { service, docs, wantQuote, noFile, config } = p.data.print;
+  // An order never leaves without its file unless the customer said so.
+  if (!docs.length && !noFile) {
+    const { data } = await publicClient().from("print_services").select("mode").eq("id", service).maybeSingle();
+    if (data?.mode !== "quote") return fail("FILE_REQUIRED");
+  }
   return place(p.data, { print: { service_id: service, config, document_ids: docs, session_hash: await uploadSession(false), want_quote: wantQuote } });
 }
 export type Estimate = { quote: boolean; total_m: number | null; pages: number; sheets: number; copies: number };
@@ -99,6 +104,12 @@ async function ownDoc(id: string) {
   const s = await uploadSession(false);
   if (!s || !z.uuid().safeParse(id).success) return null;
   return (await serviceClient().from("uploaded_documents").select("*").eq("id", id).eq("session_hash", s).is("order_id", null).maybeSingle()).data;
+}
+/** Which of these files, sent earlier from this browser, can still go with an order. */
+export async function keptUploads(ids: unknown): Promise<{ id: string; name: string; pages: number }[]> {
+  const p = z.array(z.uuid()).max(20).safeParse(ids);
+  if (!p.success) return [];
+  return (await Promise.all(p.data.map(ownDoc))).flatMap((d) => (d?.status === "valid" && d.pages ? [{ id: d.id, name: d.filename, pages: d.pages }] : []));
 }
 export async function finishUpload(id: string): Promise<Result<{ pages: number }>> {
   const d = await ownDoc(id);

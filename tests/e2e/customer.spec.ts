@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { getT } from "../../src/i18n";
-import { clearLimits, makeStudent, mail, overflow, pdf, phone, signIn, watch } from "./helpers";
+import { api, clearLimits, makeStudent, mail, overflow, pdf, phone, signIn, watch } from "./helpers";
 import { randomUUID } from "node:crypto";
 
 const t = getT("fr");
@@ -60,6 +60,32 @@ test("a guest reserves, tracks from another device and cancels", async ({ page, 
   await expect(other.getByText(t("status.cancelled")).first()).toBeVisible();
   await c.close();
   clean();
+});
+
+test("a sent PDF survives a reload and a change of language, and is never left out silently", async ({ page }) => {
+  await page.goto("/fr/upload");
+  const fill = async () => { await page.locator("input[name=shop]").first().check(); for (const [k, v] of Object.entries({ name: "Client Fichier", phone: phone(), email: "fichier@papyrus.test" })) await page.locator(`[name=${k}]`).fill(v); await page.locator("[name=agree]").check(); };
+  await fill();
+  await page.getByRole("button", { name: t("print.send") }).click();
+  await expect(page.getByRole("alert").filter({ hasText: t("err.FILE_REQUIRED") })).toBeVisible();
+  await page.locator("#pdf").setInputFiles({ name: "garde.pdf", mimeType: "application/pdf", buffer: await pdf(3) });
+  await expect(page.getByText(t("upload.pages", { n: 3 }))).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("garde.pdf")).toBeVisible();
+  await page.goto("/en/upload");
+  await expect(page.getByText("garde.pdf")).toBeVisible();
+  await page.goto("/fr/upload");
+  await expect(page.getByText("garde.pdf")).toBeVisible();
+  await fill();
+  await page.getByRole("button", { name: t("print.send") }).click();
+  await page.waitForURL(/\/fr\/order\/PAP-/);
+  const ref = page.url().match(/PAP-[A-Z0-9-]+/)![0], { data } = await api().from("orders").select("uploaded_documents(filename)").eq("ref", ref).single();
+  expect(data!.uploaded_documents).toEqual([{ filename: "garde.pdf" }]);
+  await page.goto("/fr/upload");
+  await page.locator("[name=noFile]").check(); // the sent file isn't offered twice, and paper is still possible
+  await fill();
+  await page.getByRole("button", { name: t("print.send") }).click();
+  await page.waitForURL(/\/fr\/order\/PAP-/);
 });
 
 test("the PDF is really checked, then sent to wait for the shop's price", async ({ page }) => {

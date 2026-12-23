@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { FileText, Loader2, X } from "lucide-react";
 import { errorText, pick } from "@/i18n";
 import { useLocale, useT } from "@/i18n/client";
-import { cartInfo, estimate, finishUpload, removeUpload, requestPrint, reserve, startUpload, type CartInfo, type Estimate } from "@/app/actions/store";
+import { cartInfo, estimate, finishUpload, keptUploads, removeUpload, requestPrint, reserve, startUpload, type CartInfo, type Estimate } from "@/app/actions/store";
 import type { PrintOption, Service, Shop } from "@/lib/data";
 import { money } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
@@ -140,6 +140,10 @@ export function Checkout({ shops, me }: { shops: ShopLite[]; me: Me | null }) {
 }
 
 type Doc = { key: string; id?: string; name: string; pages?: number; progress: number; error?: string };
+/** Sent files are remembered in this tab, so a reload or a change of page or language doesn't lose them. */
+const KEPT = "papyrus-files";
+const kept = (): string[] => { try { const v: unknown = JSON.parse(sessionStorage.getItem(KEPT) ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; } catch { return []; } };
+const keep = (change: (ids: string[]) => string[]) => { try { sessionStorage.setItem(KEPT, JSON.stringify(change(kept()))); } catch { /* storage is switched off */ } };
 const groups = ["format", "color", "sides", "paper", "quality", "binding"] as const;
 const put = (url: string, file: File, onProgress: (p: number) => void) => new Promise<boolean>((done) => {
   const x = new XMLHttpRequest();
@@ -153,7 +157,7 @@ export function PrintForm({ services, fixed, options, shops, me, manual, maxMb, 
   const t = useT(), l = useLocale(), router = useRouter(), a = useAction(), key = useRef(""), input = useRef<HTMLInputElement>(null);
   const [service, setService] = useState(fixed ?? services.find((s) => s.slug === "document")?.id ?? services[0]?.id ?? ""), [docs, setDocs] = useState<Doc[]>([]), [over, setOver] = useState(false), [fileErr, setFileErr] = useState("");
   const [cfg, setCfg] = useState<Record<string, string>>(() => Object.fromEntries(groups.map((g) => { const o = options.filter((x) => x.grp === g); return [g, (o.find((x) => x.is_default) ?? o[0])?.code ?? ""]; })));
-  const [fin, setFin] = useState<string[]>([]), [copies, setCopies] = useState(1), [pages, setPages] = useState(1), [shop, setShop] = useState(""), [want, setWant] = useState(false), [est, setEst] = useState<{ key: string; v: Estimate | null }>({ key: "", v: null });
+  const [fin, setFin] = useState<string[]>([]), [copies, setCopies] = useState(1), [pages, setPages] = useState(1), [shop, setShop] = useState(""), [want, setWant] = useState(false), [noFile, setNoFile] = useState(false), [est, setEst] = useState<{ key: string; v: Estimate | null }>({ key: "", v: null });
   const svc = services.find((s) => s.id === service), open = shops.filter((s) => svc?.shop_services.some((x) => x.shop_id === s.id)), ready = docs.filter((d) => d.pages && d.id), busyUp = docs.some((d) => !d.pages && !d.error);
   const config = { ...Object.fromEntries(Object.entries(cfg).filter(([, v]) => v)), finishing: fin, copies }, ask = JSON.stringify({ service, config: { ...config, pages }, pages: ready.length ? ready.map((d) => d.pages) : [pages] });
   useEffect(() => {
@@ -162,6 +166,14 @@ export function PrintForm({ services, fixed, options, shops, me, manual, maxMb, 
     const id = setTimeout(() => { void estimate(JSON.parse(ask)).then((r) => { if (live) setEst({ key: ask, v: r.ok ? r.data : null }); }).catch(() => {}); }, 300);
     return () => { live = false; clearTimeout(id); };
   }, [ask, manual]);
+
+  useEffect(() => {
+    const ids = kept();
+    if (!ids.length) return;
+    let live = true;
+    void keptUploads(ids).then((r) => { if (live) setDocs((d) => [...r.filter((x) => !d.some((y) => y.id === x.id)).map((x) => ({ key: x.id, id: x.id, name: x.name, pages: x.pages, progress: 100 })), ...d]); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
 
   async function add(files: FileList | null) {
     setFileErr("");
@@ -178,6 +190,7 @@ export function PrintForm({ services, fixed, options, shops, me, manual, maxMb, 
         if (!(await put(s.data.url, file, (progress) => upd({ progress })))) return upd({ error: t("err.UPLOAD_FAILED") });
         upd({ progress: 100 });
         const r = await finishUpload(s.data.id);
+        if (r.ok) keep((x) => [...x, s.data.id]);
         upd(r.ok ? { id: s.data.id, pages: r.data.pages } : { error: errorText(t, r.error) });
       } catch { upd({ error: t("err.UPLOAD_FAILED") }); }
     }));
@@ -189,7 +202,7 @@ export function PrintForm({ services, fixed, options, shops, me, manual, maxMb, 
       e.preventDefault();
       key.current ||= crypto.randomUUID();
       const f = new FormData(e.currentTarget);
-      a.run(() => requestPrint({ ...read(f, l, key.current, open.length === 1 ? open[0].id : shop), print: { service, docs: ready.map((d) => d.id), wantQuote: want, config: { ...config, pages } } }), (ref) => router.push(`/${l}/order/${ref}?new=1`));
+      a.run(() => requestPrint({ ...read(f, l, key.current, open.length === 1 ? open[0].id : shop), print: { service, docs: ready.map((d) => d.id), wantQuote: want, noFile: noFile && !docs.length, config: { ...config, pages } } }), (ref) => { keep(() => []); router.push(`/${l}/order/${ref}?new=1`); });
     }}>
       <div className="flex max-w-2xl flex-col gap-10">
         <section className="flex flex-col gap-4">
@@ -206,8 +219,9 @@ export function PrintForm({ services, fixed, options, shops, me, manual, maxMb, 
             <li key={d.key} className={cx("flex items-center gap-3 rounded-field border px-4 py-2", d.error ? "border-danger" : "border-line")}>
               <FileText aria-hidden size={22} className="shrink-0" />
               <span className="min-w-0 flex-1"><span className="block truncate font-semibold" dir="auto">{d.name}</span><span className={d.error ? "text-danger" : "text-muted"}>{d.error ?? (d.pages ? t("upload.pages", { n: d.pages }) : d.progress < 100 ? t("upload.sending", { p: d.progress }) : t("upload.checking"))}</span></span>
-              <button type="button" aria-label={`${t("upload.remove")}: ${d.name}`} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-tint" onClick={() => { setDocs((x) => x.filter((y) => y.key !== d.key)); if (d.id) void removeUpload(d.id); }}><X aria-hidden size={20} /></button>
+              <button type="button" aria-label={`${t("upload.remove")}: ${d.name}`} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-tint" onClick={() => { setDocs((x) => x.filter((y) => y.key !== d.key)); if (d.id) { keep((x) => x.filter((y) => y !== d.id)); void removeUpload(d.id); } }}><X aria-hidden size={20} /></button>
             </li>))}</ul>}
+          {!docs.length && svc?.mode !== "quote" && <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="noFile" checked={noFile} onChange={(e) => setNoFile(e.target.checked)} className="size-5 shrink-0 accent-accent" />{t("print.noFile")}</label>}
           <p className="text-muted">{t("upload.private")}</p>
         </section>
         <section className="flex flex-col gap-5">
