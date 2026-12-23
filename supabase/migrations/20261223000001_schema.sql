@@ -20,13 +20,13 @@ create table public.shops (
   id uuid primary key default gen_random_uuid(),
   code text not null unique check (code ~ '^[a-z0-9-]{2,40}$'),
   name_fr text not null, name_ar text not null, name_en text not null,
-  address_fr text, address_ar text,
+  address_fr text, address_ar text, address_en text,
   lat double precision check (lat between -90 and 90),
   lng double precision check (lng between -180 and 180),
   maps_url text check (maps_url is null or maps_url ~ '^https://'),
   phone text, whatsapp text,
-  hours_fr text, hours_ar text,
-  pickup_fr text, pickup_ar text,
+  hours_fr text, hours_ar text, hours_en text,
+  pickup_fr text, pickup_ar text, pickup_en text,
   active boolean not null default true,
   sort int not null default 0,
   created_at timestamptz not null default now(),
@@ -408,7 +408,7 @@ create index on public.expenses(shop_id, spent_on);
 -- ───────── notifications ─────────
 create table public.notification_templates (
   event text not null, channel text not null check (channel in ('email','whatsapp')),
-  locale text not null check (locale in ('fr','ar')),
+  locale text not null check (locale in ('fr','ar','en')),
   subject text, body text not null,
   provider_template text,                         -- approved WhatsApp template name
   enabled boolean not null default true,

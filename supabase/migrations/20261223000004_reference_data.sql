@@ -69,7 +69,14 @@ insert into public.notification_templates (event, channel, locale, subject, body
  ('production_started','email','ar','طلبك {{ref}} قيد التحضير',E'مرحبًا {{name}}،\n\nنحن نحضّر طلبك {{ref}}.\n\nتتبع الطلب: {{link}}'),
  ('ready_for_pickup','email','ar','طلبك {{ref}} جاهز',E'مرحبًا {{name}}،\n\nطلبك {{ref}} جاهز للاستلام.\n{{items}}\nالمجموع: {{total}}\n\nالاستلام من: {{shop}}\nالعنوان: {{address}}\nأوقات العمل: {{hours}}\n{{pickup}}\n\nالدفع نقدًا عند الاستلام. قدّم رقم الطلب في المحل.'),
  ('order_cancelled','email','ar','تم إلغاء طلبك {{ref}}',E'مرحبًا {{name}}،\n\nتم إلغاء طلبك {{ref}}.\n{{note}}'),
- ('order_rejected','email','ar','تعذر قبول طلبك {{ref}}',E'مرحبًا {{name}}،\n\nلا يمكننا تنفيذ طلبك {{ref}}.\n{{note}}');
+ ('order_rejected','email','ar','تعذر قبول طلبك {{ref}}',E'مرحبًا {{name}}،\n\nلا يمكننا تنفيذ طلبك {{ref}}.\n{{note}}'),
+ ('order_submitted','email','en','Order {{ref}} received',E'Hello {{name}},\n\nWe have received your order {{ref}}.\n{{items}}\nTotal: {{total}}\nPickup: {{shop}}\n\nWe will write to you as soon as it is confirmed.\nTrack my order: {{link}}'),
+ ('order_confirmed','email','en','Order {{ref}} confirmed',E'Hello {{name}},\n\nYour order {{ref}} is confirmed.\n{{items}}\nTotal: {{total}}, to pay in cash at pickup.\nPickup: {{shop}}\n\nTrack my order: {{link}}'),
+ ('quotation_ready','email','en','Your quotation {{ref}} is ready',E'Hello {{name}},\n\nThe quotation for your request {{ref}} is ready: {{total}}.\n{{items}}\n{{note}}\n\nAccept or decline it here: {{link}}'),
+ ('production_started','email','en','Order {{ref}} is being prepared',E'Hello {{name}},\n\nWe are preparing your order {{ref}}.\n\nTrack my order: {{link}}'),
+ ('ready_for_pickup','email','en','Order {{ref}} is ready',E'Hello {{name}},\n\nYour order {{ref}} is ready.\n{{items}}\nTotal: {{total}}\n\nPickup: {{shop}}\nAddress: {{address}}\nOpening hours: {{hours}}\n{{pickup}}\n\nPayment is in cash at pickup. Give your reference at the counter.'),
+ ('order_cancelled','email','en','Order {{ref}} cancelled',E'Hello {{name}},\n\nYour order {{ref}} has been cancelled.\n{{note}}'),
+ ('order_rejected','email','en','Request {{ref}} declined',E'Hello {{name}},\n\nWe are unable to carry out your request {{ref}}.\n{{note}}');
 insert into public.notification_templates (event, channel, locale, body) select event, 'whatsapp', locale, body from public.notification_templates where channel = 'email';
 
 insert into public.content_pages (slug, title_fr, title_ar, title_en, body_fr, body_ar, body_en) values

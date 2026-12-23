@@ -1,26 +1,51 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* One set of components, two personalities. Each experience defines its own tokens. */
+:root, [data-exp="customer"] {
+  --bg: #ffffff; --surface: #ffffff; --soft: #fbf6ea; --ink: #20283a; --strong: #14284b; --muted: #4a5268; --line: #cfd4de;
+  --accent: #0f766e; --on-accent: #ffffff; --tint: #e0efec; --danger: #b3261e;
+  --r-card: 0px; --r-btn: 4px; --r-field: 4px; --shadow: none;
+  --f-display: var(--font-bodoni), var(--font-amiri), serif; --f-body: var(--font-figtree), var(--font-plex-ar), sans-serif; --w-display: 500;
 }
-
+[data-exp="student"] {
+  --bg: #fffaf1; --surface: #ffffff; --soft: #e6ddfa; --ink: #2f2756; --strong: #2f2756; --muted: #574e7d; --line: #d5caef;
+  --accent: #2f2756; --on-accent: #ffffff; --tint: #e6ddfa; --danger: #b0234a;
+  --r-card: 28px; --r-btn: 999px; --r-field: 16px; --shadow: 0 10px 30px rgb(47 39 86 / 0.09);
+  --f-display: var(--font-baloo), sans-serif; --f-body: var(--font-nunito), var(--font-baloo), sans-serif; --w-display: 700;
+}
+[data-exp="admin"] {
+  --bg: #f3f5f8; --surface: #ffffff; --soft: #eaf3f1; --ink: #20283a; --strong: #14284b; --muted: #566076; --line: #d9dee7;
+  --accent: #0f766e; --on-accent: #ffffff; --tint: #e0efec; --danger: #b3261e;
+  --r-card: 10px; --r-btn: 7px; --r-field: 7px; --shadow: none;
+  --f-display: var(--font-figtree), var(--font-plex-ar), sans-serif; --f-body: var(--font-figtree), var(--font-plex-ar), sans-serif; --w-display: 700;
+}
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-soft: var(--soft); --color-ink: var(--ink); --color-strong: var(--strong); --color-muted: var(--muted); --color-line: var(--line);
+  --color-accent: var(--accent); --color-on-accent: var(--on-accent); --color-tint: var(--tint); --color-danger: var(--danger);
+  --color-navy: #14284b; --color-night: #0d1d39; --color-cream: #fbf6ea; --color-teal: #0f766e;
+  --color-lavender: #e6ddfa; --color-pink: #fbd9e1; --color-mint: #d3f0e7; --color-sky: #d9ebfa; --color-peach: #fde3d7; --color-plum: #2f2756;
+  --radius-card: var(--r-card); --radius-btn: var(--r-btn); --radius-field: var(--r-field);
+  --font-display: var(--f-display); --font-body: var(--f-body);
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@layer base {
+  html { scroll-padding-top: 5rem; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 1.0625rem; line-height: 1.55; overflow-x: clip; }
+  h1, h2, h3, h4 { font-family: var(--f-display); font-weight: var(--w-display); color: var(--strong); line-height: 1.12; text-wrap: balance; }
+  [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3 { line-height: 1.4; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  button, [role="button"], label:has(input), summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  ::selection { background: var(--tint); }
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility wrap { width: 100%; max-width: 77.5rem; margin-inline: auto; padding-inline: clamp(1.125rem, 4vw, 3.5rem); }
+@utility field { width: 100%; min-height: 3rem; border: 1.5px solid var(--line); border-radius: var(--r-field); background: var(--surface); color: var(--ink); padding: 0.6rem 0.9rem; font-size: 1rem; &:focus { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 0; } &[aria-invalid="true"] { border-color: var(--danger); } }
+@utility flip { [dir="rtl"] & { transform: scaleX(-1); } }
+@layer components {
+  .rise { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .bob { animation: bob 4s ease-in-out infinite; }
+  .spin { animation: spin 0.8s linear infinite; }
 }
+@keyframes rise { from { transform: translateY(14px); opacity: 0.2; } }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media print { .no-print { display: none !important; } body { background: #fff; font-size: 12pt; } }

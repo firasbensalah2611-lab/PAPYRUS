@@ -11,7 +11,8 @@ grant all on all tables in schema public to service_role;
 grant usage, select on all sequences in schema public to service_role;
 grant execute on all functions in schema public to service_role;
 grant execute on all functions in schema app to service_role;
-grant execute on function app.is_owner(), app.is_staff(), app.staff_can(text, uuid), app.is_manager(uuid), app.can_catalog() to anon, authenticated;
+grant execute on function app.is_owner(), app.is_staff(), app.staff_can(text, uuid), app.is_manager(uuid), app.can_catalog(),
+  app.available(uuid, uuid), app.unit_discount(public.products, int, boolean) to anon, authenticated;  -- used by the public catalogue view
 grant execute on function app.fail(text, text) to authenticated;
 grant execute on function public.print_estimate(uuid, jsonb, int[]) to anon, authenticated;
 grant execute on function public.resend_notification(uuid), public.set_order_status(uuid, public.order_status, text, timestamptz), public.set_order_eta(uuid, timestamptz),

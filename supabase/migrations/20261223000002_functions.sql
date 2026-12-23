@@ -87,7 +87,7 @@ begin
   if m ->> 'kind' = 'student' then
     select * into y from public.academic_years where id::text = m ->> 'year_id' and active;
     insert into public.students (user_id, full_name, phone, university_id, year_id, locale)
-    values (new.id, left(coalesce(nullif(trim(m ->> 'full_name'), ''), 'Student'), 120) , left(coalesce(m ->> 'phone', ''), 30), y.university_id, y.id,
+    values (new.id, case when length(trim(m ->> 'full_name')) >= 2 then left(trim(m ->> 'full_name'), 120) else 'Student' end , left(coalesce(m ->> 'phone', ''), 30), y.university_id, y.id,
       case when m ->> 'locale' in ('fr','ar','en') then m ->> 'locale' else 'fr' end);
   end if;
   return new;
@@ -157,7 +157,7 @@ language sql stable security definer set search_path = '' as $$ select app.calc_
 -- ───────── notifications queue ─────────
 create function app.enqueue(o public.orders, p_event text, p_suffix text default '') returns void
 language plpgsql security definer set search_path = '' as $$
-declare ch text; rcpt text; st public.notif_status; why text; nid uuid; loc text := case when o.locale = 'ar' then 'ar' else 'fr' end;
+declare ch text; rcpt text; st public.notif_status; why text; nid uuid; loc text := o.locale;
 begin
   if o.channel = 'pos' then return; end if;
   foreach ch in array array['email','whatsapp'] loop
