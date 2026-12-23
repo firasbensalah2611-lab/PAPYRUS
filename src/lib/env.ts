@@ -16,7 +16,12 @@ export const env = {
   },
   get cronSecret() { return need("CRON_SECRET"); },
   get siteUrl() { return (process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, ""); },
-  get email() { return process.env.RESEND_API_KEY && process.env.EMAIL_FROM ? { key: process.env.RESEND_API_KEY, from: process.env.EMAIL_FROM } : null; },
+  /** Resend when it is configured, otherwise a Gmail address with an app password. */
+  get email() {
+    const { RESEND_API_KEY: key, EMAIL_FROM: from, GMAIL_USER: user, GMAIL_APP_PASSWORD: pass } = process.env;
+    if (key && from) return { via: "resend" as const, key, from };
+    return user && pass ? { via: "gmail" as const, user, pass: pass.replace(/\s/g, ""), from: `PAPYRUS <${user}>` } : null;
+  },
   get whatsapp() {
     return process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID
       ? { token: process.env.WHATSAPP_TOKEN, phoneId: process.env.WHATSAPP_PHONE_NUMBER_ID, version: process.env.WHATSAPP_API_VERSION || "v23.0" } : null;

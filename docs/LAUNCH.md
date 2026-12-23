@@ -26,6 +26,8 @@ Supabase pauses free projects after about a week of low activity and gives daily
 2. Create an API key. It becomes `RESEND_API_KEY`. Set `EMAIL_FROM` to, for example, `PAPYRUS <commandes@your-domain>`.
 3. In Supabase, **Authentication > Emails > SMTP Settings**, turn on custom SMTP: host `smtp.resend.com`, port `465`, user `resend`, password = the API key. Without this, students will not receive their confirmation email.
 
+**Without a domain:** use a Gmail address instead. Create an app password at myaccount.google.com/apppasswords, set `GMAIL_USER` and `GMAIL_APP_PASSWORD` in Vercel, and in Supabase SMTP use host `smtp.gmail.com`, port `465`, the Gmail address as user and the app password. Gmail limits how many messages leave each day, so move to Resend as orders grow.
+
 Until this is done, order messages wait as "Needs setup". The site never shows a message as sent when it was not.
 
 ## 3. Website (Vercel)

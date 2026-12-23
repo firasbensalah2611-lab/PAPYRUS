@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ notes: [] as Record<string, unknown>[], finished: [] as Record<string, unknown>[], email: null as null | ((o: unknown, k: unknown) => unknown), template: "papyrus_ready" as string | null }));
+const state = vi.hoisted(() => ({ notes: [] as Record<string, unknown>[], finished: [] as Record<string, unknown>[], smtp: [] as { conf: { auth: { user: string; pass: string } }; msg: { from: string; to: string; subject: string } }[], smtpFail: false, email: null as null | ((o: unknown, k: unknown) => unknown), template: "papyrus_ready" as string | null }));
 const order = { id: "o1", ref: "PAP-TEST", full_name: "Amel", total_m: 5000, eta: null, shops: { name_fr: "Boutique" } };
 vi.mock("@/lib/supabase/server", () => {
   const rows: Record<string, unknown> = { orders: order, order_items: [], quotations: null, notification_templates: { get subject() { return "{{ref}}"; }, body: "{{name}} {{total}} {{missing}}", get provider_template() { return state.template; } } };
@@ -8,10 +8,11 @@ vi.mock("@/lib/supabase/server", () => {
   return { serviceClient: () => ({ from: (t: string) => chain(rows[t]), rpc: async (n: string, a: Record<string, unknown>) => { if (n === "claim_notifications") return { data: state.notes, error: null }; state.finished.push(a); return { error: null }; } }) };
 });
 vi.mock("resend", () => ({ Resend: class { emails = { send: (o: unknown, k: unknown) => state.email!(o, k) }; } }));
+vi.mock("nodemailer", () => ({ createTransport: (conf: never) => ({ sendMail: async (msg: never) => { if (state.smtpFail) throw new Error("Invalid login"); state.smtp.push({ conf, msg }); return { accepted: ["a@b.tn"], messageId: "<m1>", response: "250 OK" }; } }) }));
 const { dispatch } = await import("@/lib/notify");
 const note = (channel: string, id = channel) => ({ id, channel, event: "ready_for_pickup", locale: "fr", order_id: "o1", recipient: channel === "email" ? "a@b.tn" : "20123456" });
 
-beforeEach(() => { state.finished = []; state.template = "papyrus_ready"; for (const k of ["RESEND_API_KEY", "EMAIL_FROM", "WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID"]) vi.stubEnv(k, ""); vi.unstubAllGlobals(); });
+beforeEach(() => { state.finished = []; state.template = "papyrus_ready"; state.smtp = []; state.smtpFail = false; for (const k of ["RESEND_API_KEY", "EMAIL_FROM", "GMAIL_USER", "GMAIL_APP_PASSWORD", "WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID"]) vi.stubEnv(k, ""); vi.unstubAllGlobals(); });
 const on = () => { for (const k of ["RESEND_API_KEY", "EMAIL_FROM", "WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID"]) vi.stubEnv(k, "x"); };
 
 it("without keys, nothing is sent and nothing is called sent", async () => {
@@ -41,4 +42,13 @@ it("WhatsApp sends the approved template to the international number, and report
   expect(state.finished[0].p_detail).toBe("Template paused");
   state.template = null;
   expect((await dispatch()).awaiting_config).toBe(1);
+});
+it("sends through Gmail when only Gmail is set, and reports a refused password", async () => {
+  vi.stubEnv("GMAIL_USER", "shop@gmail.com"); vi.stubEnv("GMAIL_APP_PASSWORD", "abcd efgh ijkl mnop");
+  state.notes = [note("email")];
+  expect(await dispatch()).toEqual({ sent: 1, failed: 0, awaiting_config: 0 });
+  expect(state.smtp[0]).toMatchObject({ conf: { auth: { user: "shop@gmail.com", pass: "abcdefghijklmnop" } }, msg: { from: "PAPYRUS <shop@gmail.com>", to: "a@b.tn", subject: "PAP-TEST" } });
+  state.smtpFail = true;
+  expect((await dispatch()).failed).toBe(1);
+  expect(state.finished.at(-1)).toMatchObject({ p_status: "failed", p_detail: "Invalid login" });
 });

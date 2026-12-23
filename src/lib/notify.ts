@@ -1,4 +1,5 @@
 import "server-only";
+import { createTransport } from "nodemailer";
 import { Resend } from "resend";
 import { isLocale, pick, type Locale } from "@/i18n";
 import type { Database } from "./database.types";
@@ -41,12 +42,19 @@ export async function renderNote(n: Pick<Note, "event" | "channel" | "locale" | 
   return { l, tpl, vars: ctx.vars, subject: fill(tpl.subject ?? "", ctx.vars), body: fill(tpl.body, ctx.vars).replace(/\n{3,}/g, "\n\n") };
 }
 async function sendEmail(n: Note): Promise<Sent> {
-  if (!env.email) return { status: "awaiting_config", detail: "RESEND_API_KEY or EMAIL_FROM is not set" };
+  const mail = env.email;
+  if (!mail) return { status: "awaiting_config", detail: "No email service is set (Resend or Gmail)" };
   const m = await renderNote(n);
   if (!m) return { status: "failed", detail: "template or order missing" };
   const html = `<div dir="${m.l === "ar" ? "rtl" : "ltr"}" lang="${m.l}" style="font:16px/1.6 Arial,sans-serif;color:#20283a;max-width:560px;margin:auto;padding:24px"><p style="font:600 22px Georgia,serif;letter-spacing:1px;color:#14284b;margin:0 0 20px">PAPYRUS</p>${esc(m.body).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#0f766e">$1</a>').replace(/\n/g, "<br>")}</div>`;
+  if (mail.via === "gmail") {
+    // Gmail has no repeat protection, so the fixed Message-ID at least lets mailboxes group a retry with the first copy.
+    const r = await createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: mail.user, pass: mail.pass }, connectionTimeout: 10000, socketTimeout: 15000 })
+      .sendMail({ from: mail.from, to: n.recipient!, subject: m.subject, text: m.body, html, messageId: `<papyrus-${n.id}@${mail.user.split("@")[1]}>` });
+    return r.accepted.length ? { status: "sent", detail: "", id: r.messageId } : { status: "failed", detail: r.response };
+  }
   // The same key on every retry: the provider drops a repeat instead of writing to the customer twice.
-  const { data, error } = await new Resend(env.email.key).emails.send({ from: env.email.from, to: n.recipient!, subject: m.subject, text: m.body, html }, { idempotencyKey: `papyrus-${n.id}` });
+  const { data, error } = await new Resend(mail.key).emails.send({ from: mail.from, to: n.recipient!, subject: m.subject, text: m.body, html }, { idempotencyKey: `papyrus-${n.id}` });
   return error ? { status: "failed", detail: `${error.name}: ${error.message}` } : { status: "sent", detail: "", id: data?.id };
 }
 async function sendWhatsapp(n: Note): Promise<Sent> {
