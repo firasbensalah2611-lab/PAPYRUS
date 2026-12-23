@@ -3,6 +3,7 @@ insert into public.settings (key, value, is_public) values
  ('business', '{"name":"PAPYRUS","tagline_fr":"Étudier. Imprimer. Récupérer.","tagline_ar":"ادرس. اطبع. استلم.","tagline_en":"Study. Print. Collect.","email":"","phone":"","whatsapp":"","logo":"","facebook":"","instagram":""}', true),
  ('currency', '{"code":"TND","label_fr":"DT","label_ar":"د.ت","label_en":"TND"}', true),
  ('languages', '["fr","ar","en"]', true),
+ ('faculty_logo', '{"show":true,"path":"/brand/faculte-medecine-sfax.jpg"}', true),
  ('hero_customer', '{}', true), ('hero_student', '{}', true),
  ('upload_max_mb', '30', true), ('upload_max_files', '5', true),
  ('document_retention_days', '30', true), ('low_stock_default', '5', false),

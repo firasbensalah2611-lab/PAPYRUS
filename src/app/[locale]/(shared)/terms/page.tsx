@@ -1,0 +1,4 @@
+import { InfoPage, infoMeta } from "@/components/info-page";
+import { lang, type Params } from "@/lib/page";
+export async function generateMetadata({ params }: Params) { return infoMeta("terms", (await lang(params)).l); }
+export default async function Page({ params }: Params) { return <InfoPage slug="terms" l={(await lang(params)).l} />; }

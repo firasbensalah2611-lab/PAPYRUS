@@ -15,6 +15,7 @@ export type Business = { name: string; tagline_fr: string; tagline_ar: string; t
 export type Settings = {
   business: Business; languages: string[]; upload_max_mb: number; upload_max_files: number; document_retention_days: number;
   hero_customer: Record<string, string>; hero_student: Record<string, string>; analytics: { plausible_domain?: string };
+  faculty_logo: { show: boolean; path: string };
 };
 export const getSettings = cache(async (): Promise<Settings> => {
   const { data } = await publicClient().from("settings").select("key,value").eq("is_public", true);
@@ -22,7 +23,7 @@ export const getSettings = cache(async (): Promise<Settings> => {
   return {
     business: { name: "PAPYRUS", tagline_fr: "", tagline_ar: "", tagline_en: "", email: "", phone: "", whatsapp: "", logo: "", facebook: "", instagram: "", ...s.business },
     languages: s.languages?.length ? s.languages : ["fr", "ar", "en"], upload_max_mb: Number(s.upload_max_mb ?? 30), upload_max_files: Number(s.upload_max_files ?? 5), document_retention_days: Number(s.document_retention_days ?? 30),
-    hero_customer: s.hero_customer ?? {}, hero_student: s.hero_student ?? {}, analytics: s.analytics ?? {},
+    hero_customer: s.hero_customer ?? {}, hero_student: s.hero_student ?? {}, analytics: s.analytics ?? {}, faculty_logo: s.faculty_logo ?? { show: false, path: "" },
   };
 });
 const active = { active: true };

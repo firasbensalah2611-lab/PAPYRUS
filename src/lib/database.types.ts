@@ -1157,6 +1157,11 @@ isOneToOne: false
 "pos_sale":
 { Args: { "p_discount": number,"p_items": Json,"p_key": string,"p_note"?: string,"p_shop": string }; Returns: Json
                            },
+"price_cart":
+{ Args: { "p_items": Json,"p_student": boolean }; Returns: {
+              "discount_m": number,"id": string,"qty": number,"unit_m": number
+            }[]
+                           },
 "print_estimate":
 { Args: { "p_config": Json,"p_pages": (number)[],"p_service": string }; Returns: Json
                            },

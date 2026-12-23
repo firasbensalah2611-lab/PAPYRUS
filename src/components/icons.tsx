@@ -1,0 +1,6 @@
+import { Baby, Bone, Book, BookOpen, Brain, Dna, Droplets, Ear, Eye, FileText, FlaskConical, Hand, HeartPulse, Image as Poster, IdCard, Layers, type LucideIcon, Microscope, NotebookTabs, Palette, Pill, ShieldPlus, Stethoscope, Syringe, Upload, WandSparkles, Wind } from "lucide-react";
+
+export const subjectIcons: Record<string, LucideIcon> = { book: BookOpen, bone: Bone, heart: HeartPulse, flask: FlaskConical, microscope: Microscope, brain: Brain, pill: Pill, stethoscope: Stethoscope, dna: Dna, syringe: Syringe, eye: Eye, ear: Ear, baby: Baby, lungs: Wind, skin: Hand, blood: Droplets, immunity: ShieldPlus };
+const services: Record<string, LucideIcon> = { thesis: Book, book: BookOpen, spiral: NotebookTabs, doc: FileText, color: Palette, poster: Poster, cards: IdCard, upload: Upload, custom: WandSparkles, layers: Layers };
+export function SubjectIcon({ name, size = 44 }: { name: string; size?: number }) { const I = subjectIcons[name] ?? BookOpen; return <I aria-hidden size={size} strokeWidth={1.9} />; }
+export function ServiceIcon({ name, size = 44 }: { name: string; size?: number }) { const I = services[name] ?? FileText; return <I aria-hidden size={size} strokeWidth={1.5} className="text-accent" />; }

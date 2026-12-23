@@ -644,6 +644,13 @@ begin
   return r;
 end $$;
 
+-- Prices exactly as an order would, so the basket never shows a different total from the reservation.
+create function public.price_cart(p_items jsonb, p_student boolean) returns table (id uuid, qty int, unit_m int, discount_m int)
+language sql stable security definer set search_path = '' as $$
+  select p.id, r.qty, p.price_m, app.unit_discount(p, r.qty, p_student)
+  from jsonb_to_recordset(p_items) r(product_id uuid, qty int) join public.products p on p.id = r.product_id
+  where p.available and not p.archived and r.qty between 1 and 1000 $$;
+
 -- ───────── accounts and housekeeping ─────────
 create function public.claim_guest_orders() returns int language plpgsql security definer set search_path = '' as $$
 declare u auth.users; n int;
