@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { anon, api, clearLimits } from "./helpers";
-import { createHash } from "node:crypto";
+import { anon, api, auth, clearLimits, pdf } from "./helpers";
+import { createHash, randomUUID } from "node:crypto";
 
 test.beforeAll(clearLimits);
 test("private tables stay closed to the public key", async () => {
@@ -45,4 +45,25 @@ test("robots, sitemap and share image", async ({ request }) => {
   expect(map).toContain("/ar/student/product/anatomie-notes");
   expect(map).not.toContain("/admin");
   expect((await request.get("/og.png")).status()).toBe(200);
+});
+
+test("a file without an order is shown to the owner only, and can be downloaded", async ({ browser }) => {
+  const id = randomUUID(), name = `seul-${id.slice(0, 6)}.pdf`, path = `test/${id}.pdf`;
+  await api().storage.from("documents").upload(path, await pdf(2), { contentType: "application/pdf" });
+  await api().from("uploaded_documents").insert({ id, session_hash: "x".repeat(64), path, filename: name, status: "valid", pages: 2, size_bytes: 900 });
+  for (const [who, seen] of [["owner", 1], ["manager", 0]] as const) {
+    const c = await browser.newContext({ storageState: auth(who) }), p = await c.newPage();
+    await p.goto("/fr/admin/uploads");
+    const row = p.locator("main tr").filter({ hasText: name });
+    await expect(row).toHaveCount(seen);
+    expect((await p.request.get(`/api/document/${id}`)).status()).toBe(seen ? 200 : 404);
+    if (seen) {
+      await expect(row).toContainText("Sans commande");
+      const [dl] = await Promise.all([p.waitForEvent("download"), row.getByRole("button", { name: "Télécharger" }).click()]);
+      expect(dl.suggestedFilename()).toBe(name);
+    }
+    await c.close();
+  }
+  await api().storage.from("documents").remove([path]);
+  await api().from("uploaded_documents").delete().eq("id", id);
 });

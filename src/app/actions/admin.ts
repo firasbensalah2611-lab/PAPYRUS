@@ -312,7 +312,11 @@ export async function staffLink(uid: string, l: string): Promise<Result<string>>
 }
 
 // ───────── customer files ─────────
-const visibleDoc = async (docId: string) => (await (await userClient()).from("uploaded_documents").select("id, path, filename, status, orders(ref, shop_id)").eq("id", docId).maybeSingle()).data;
+const visibleDoc = async (docId: string) => {
+  const find = (sb: Awaited<ReturnType<typeof userClient>>) => sb.from("uploaded_documents").select("id, path, filename, status, orders(ref, shop_id)").eq("id", docId), { data } = await find(await userClient()).maybeSingle();
+  // A file without an order belongs to no shop, so the row rules hide it. Only the owner may reach it.
+  return data ?? ((await getStaff())?.isOwner ? (await find(serviceClient()).is("order_id", null).maybeSingle()).data : null);
+};
 /** A link that works for five minutes, after checking this person may see this order's files. */
 export async function documentLink(docId: string, inline = false): Promise<Result<string>> {
   const s = await getStaff(), d = s && (await visibleDoc(docId));
