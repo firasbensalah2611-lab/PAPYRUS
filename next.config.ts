@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const supa = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: { serverActions: { bodySizeLimit: "6mb" } }, // product photos; PDFs go straight to storage
   images: {
     remotePatterns: supa ? [{ protocol: supa.protocol.replace(":", "") as "http" | "https", hostname: supa.hostname, port: supa.port, pathname: "/storage/v1/object/public/media/**" }] : [],
     // Local Supabase runs on 127.0.0.1; the live site never needs this.

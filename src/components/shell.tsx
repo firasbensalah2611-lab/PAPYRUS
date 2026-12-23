@@ -40,7 +40,7 @@ export async function Shell({ exp, l, children }: { exp: Exp; l: Locale; childre
       <LangSwitch langs={languages} className="max-sm:hidden" />
       <Link href={account.href} aria-label={account.label} className="grid size-11 place-items-center rounded-full hover:bg-tint"><CircleUserRound aria-hidden size={24} /></Link>
       <CartLink />
-      <MobileMenu items={nav} extra={[...(student ? [] : [account]), ...dash, swap, ...more.filter((m) => !nav.some((n) => n.href === m.href))]} langs={languages} className={student ? "lg:hidden" : "xl:hidden"} />
+      <MobileMenu items={nav} extra={[...(student ? [] : [account]), ...dash, swap, ...more.filter((m) => !nav.some((n) => n.href === m.href))]} langs={languages} className="lg:hidden" />
     </div>
   );
   return (
@@ -65,9 +65,9 @@ export async function Shell({ exp, l, children }: { exp: Exp; l: Locale; childre
           <header className="no-print border-b border-line">
             <div className="wrap flex items-center justify-between gap-6 py-3">
               <Link href={home} aria-label={name}><Logo name={name} src={logo} /></Link>
-              <nav aria-label={t("nav.menu")} className="hidden gap-x-5 xl:flex"><NavLinks items={nav} /></nav>
-              <div className="flex items-center gap-2">{dash.length > 0 && <Link href={dash[0].href} className="hidden min-h-11 items-center font-semibold underline underline-offset-4 2xl:inline-flex">{dash[0].label}</Link>}{tools}</div>
+              <div className="flex items-center gap-2">{dash.length > 0 && <Link href={dash[0].href} className="hidden min-h-11 items-center font-semibold underline underline-offset-4 lg:inline-flex">{dash[0].label}</Link>}{tools}</div>
             </div>
+            <nav aria-label={t("nav.menu")} className="wrap hidden flex-wrap gap-x-7 pb-1.5 lg:flex"><NavLinks items={nav} /></nav>
           </header>
         </>
       )}

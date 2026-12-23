@@ -282,6 +282,12 @@
       //   "sender_name": "Admin"
       // },
 
+      "template": {
+        "confirmation": { "subject": "Confirmez votre compte PAPYRUS / تأكيد حسابك في PAPYRUS", "content_path": "./supabase/templates/confirmation.html" },
+        "recovery": { "subject": "Choisir un nouveau mot de passe / اختيار كلمة سر جديدة", "content_path": "./supabase/templates/recovery.html" },
+        "invite": { "subject": "Votre accès à PAPYRUS / دخولك إلى PAPYRUS", "content_path": "./supabase/templates/invite.html" },
+        "email_change": { "subject": "Confirmez votre nouvelle adresse / تأكيد بريدك الجديد", "content_path": "./supabase/templates/email_change.html" }
+      },
       // Uncomment to customize email template
       // "template": {
       //   "invite": {
