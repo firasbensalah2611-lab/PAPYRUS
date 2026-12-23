@@ -11,7 +11,7 @@ export default async function Inventory(props: Params) {
   const c = await panel(props, "inventory"), { a, l } = c, [lines, { data: moves }] = await Promise.all([stockLines(c.sb, c), movementQuery(c.sb, { ...c, from: undefined, to: undefined }).range(0, 29)]), [f, t] = span(c.page), costs = c.s.can("catalog");
   return (
     <>
-      <Head title={a("m.inventory")}><Export l={l} kind="movements" url={c.url} /><Export l={l} kind="inventory" url={c.url} /></Head>
+      <Head title={a("m.inventory")}><Export l={l} kind="movements" label={a("in.history")} url={c.url} /><Export l={l} kind="inventory" label={a("m.inventory")} url={c.url} /></Head>
       <Panel title={a("in.record")} className="mb-6"><StockForm shops={c.opts} /></Panel>
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3"><Stat label={a("o.low")} value={num(lines.filter((x) => x.low).length, l)} />{costs && <Stat label={a("in.totalValue")} value={money(lines.reduce((s, x) => s + x.on_hand * (x.cost ?? 0), 0), l)} />}</div>
       <Filters l={l} sp={c.sp} search={a("in.product")} shops={c.opts} selects={[{ name: "low", label: a("o.low"), options: [{ value: "1", label: a("in.low") }] }]} />

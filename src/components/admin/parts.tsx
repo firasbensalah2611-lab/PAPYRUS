@@ -6,10 +6,10 @@ import { SIZE } from "@/lib/admin/panel";
 import { addDays, today } from "@/lib/format";
 import { btn, cx } from "../ui";
 
-export const Head = ({ title, children }: { title: string; children?: ReactNode }) => <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><h1 className="text-[1.75rem] sm:text-[2rem]">{title}</h1><div className="no-print flex flex-wrap items-center gap-2">{children}</div></div>;
+export const Head = ({ title, children }: { title: string; children?: ReactNode }) => <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><h1 className="min-w-0 text-[1.75rem] [overflow-wrap:anywhere] sm:text-[2rem]">{title}</h1><div className="no-print flex flex-wrap items-center gap-2">{children}</div></div>;
 export const Panel = ({ title, children, className, more }: { title?: string; children: ReactNode; className?: string; more?: ReactNode }) => <section className={cx("rounded-card border border-line bg-surface p-5", className)}>{(title || more) && <div className="mb-4 flex flex-wrap items-center justify-between gap-3">{title && <h2 className="text-xl">{title}</h2>}{more}</div>}{children}</section>;
 export const Stat = ({ label, value, hint, href, warn }: { label: string; value: ReactNode; hint?: string; href?: string; warn?: boolean }) => {
-  const body = <><span className="text-[0.95rem] text-muted">{label}</span><strong className={cx("text-[1.6rem] leading-tight", warn ? "text-danger" : "text-strong")}>{value}</strong>{hint && <span className="text-[0.9rem] text-muted">{hint}</span>}</>, c = "flex flex-col gap-0.5 rounded-card border border-line bg-surface p-4";
+  const body = <><span className="text-[0.95rem] text-muted">{label}</span><strong className={cx("text-[1.6rem] leading-tight", warn ? "text-danger" : "text-strong")}>{value}</strong>{hint && <span className="text-[0.9rem] text-muted">{hint}</span>}</>, c = "flex min-w-0 flex-col gap-0.5 [overflow-wrap:anywhere] rounded-card border border-line bg-surface p-4";
   return href ? <Link href={href} className={cx(c, "hover:border-accent")}>{body}</Link> : <div className={c}>{body}</div>;
 };
 /** A table on wide screens; each row becomes a labelled card on phones. */
@@ -19,7 +19,7 @@ export function Table({ heads, rows, none, end = [] }: { heads: string[]; rows: 
     <div className="overflow-x-auto max-md:overflow-visible">
       <table className="w-full border-collapse text-start text-[0.97rem] max-md:block">
         <thead className="max-md:hidden"><tr>{heads.map((h, i) => <th key={i} scope="col" className={cx("border-b border-line px-3 py-2.5 text-start font-semibold whitespace-nowrap text-muted", end.includes(i) && "text-end")}>{h}</th>)}</tr></thead>
-        <tbody className="max-md:block">{rows.map((r) => <tr key={r.key} className={cx("border-b border-line last:border-0 max-md:block max-md:py-3", r.muted && "opacity-60")}>{r.cells.map((c, i) => c === null || c === "" ? <td key={i} className="max-md:hidden" /> : <td key={i} className={cx("px-3 py-2.5 align-middle max-md:flex max-md:items-center max-md:justify-between max-md:gap-4 max-md:px-0 max-md:py-1 max-md:text-end", end.includes(i) && "md:text-end md:whitespace-nowrap")}>{heads[i] && <span aria-hidden className="shrink-0 text-start text-[0.92rem] text-muted md:hidden">{heads[i]}</span>}<div className="min-w-0">{c}</div></td>)}</tr>)}</tbody>
+        <tbody className="max-md:block">{rows.map((r) => <tr key={r.key} className={cx("border-b border-line last:border-0 max-md:block max-md:py-3", r.muted && "opacity-60")}>{r.cells.map((c, i) => c === null || c === "" ? <td key={i} className="max-md:hidden" /> : <td key={i} className={cx("px-3 py-2.5 align-middle max-md:flex max-md:items-center max-md:justify-between max-md:gap-4 max-md:px-0 max-md:py-1 max-md:text-end", end.includes(i) && "md:text-end md:whitespace-nowrap")}>{heads[i] && <span aria-hidden className="shrink-0 text-start text-[0.92rem] text-muted md:hidden">{heads[i]}</span>}<div className="min-w-0 [overflow-wrap:anywhere] md:[overflow-wrap:normal]">{c}</div></td>)}</tr>)}</tbody>
       </table>
     </div>
   );
@@ -34,12 +34,16 @@ export type Filter = { name: string; label: string; options: { value: string; la
 /** A plain GET form: every filtered view has its own address and works without JavaScript. */
 export function Filters({ l, sp, search, selects = [], dates, keep = [], shops }: { l: Locale; sp: Record<string, string | undefined>; search?: string; selects?: Filter[]; dates?: boolean; keep?: string[]; shops?: { value: string; label: string }[] }) {
   const a = getA(l), all = shops && shops.length > 1 ? [{ name: "shop", label: a("shop"), options: shops }, ...selects] : selects, now = today();
+  const active = all.some((x) => sp[x.name]) || !!(dates && (sp.from || sp.to)), fold = all.length + (dates ? 2 : 0) > 3;
   return (
     <form method="get" className="no-print mb-5 flex flex-wrap items-end gap-3">
       {keep.map((k) => sp[k] && <input key={k} type="hidden" name={k} value={sp[k]} />)}
       {search && <label className="min-w-52 flex-1 text-[0.95rem] font-semibold">{a("search")}<input name="q" type="search" defaultValue={sp.q} placeholder={search} className="field mt-1" /></label>}
+      {fold && <label className="inline-flex min-h-11 items-center gap-2.5 font-semibold sm:hidden"><input type="checkbox" defaultChecked={active} className="size-5 accent-accent" />{a("filters")}</label>}
+      <div className={cx("contents", fold && "max-sm:in-[form:not(:has(input[type=checkbox]:checked))]:hidden")}>
       {all.map((s) => <label key={s.name} className="min-w-36 text-[0.95rem] font-semibold max-sm:flex-1">{s.label}<select name={s.name} defaultValue={sp[s.name] ?? ""} className="field mt-1"><option value="">{a("all")}</option>{s.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>)}
       {dates && <><label className="text-[0.95rem] font-semibold max-sm:flex-1">{a("from")}<input type="date" name="from" defaultValue={sp.from} max={now} className="field mt-1" /></label><label className="text-[0.95rem] font-semibold max-sm:flex-1">{a("to")}<input type="date" name="to" defaultValue={sp.to} max={now} className="field mt-1" /></label></>}
+      </div>
       <button className={btn("outline", true)}>{a("filter")}</button>
     </form>
   );
@@ -59,4 +63,4 @@ export function DayBars({ data, fmt, label }: { data: { day: string; v: number }
     </figure>
   );
 }
-export const Export = ({ l, kind, url }: { l: Locale; kind: string; url: (c: Record<string, string | undefined>, path: string) => string }) => <a href={url({ l }, `/api/export/${kind}`)} className={btn("outline", true)}>{getA(l)("export")}</a>;
+export const Export = ({ l, kind, url, label }: { l: Locale; kind: string; label?: string; url: (c: Record<string, string | undefined>, path: string) => string }) => <a href={url({ l }, `/api/export/${kind}`)} className={btn("outline", true)}>{getA(l)("export")}{label && `: ${label}`}</a>;
