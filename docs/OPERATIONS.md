@@ -2,12 +2,11 @@
 
 ## A normal day
 
-1. **Cash Register**: open the register with the opening float.
-2. **Orders**: confirm new orders, start production, mark ready. Each step tells the customer, if they agreed.
-3. **Quotations**: every uploaded file waits here under "Price needed". Open the file, type the price, press "Send price". The customer accepts or declines on their order page, and nothing is printed before that. To let the site calculate prices instead, untick the box in **Printing Services**.
-4. At pickup, open the order and press "Take ... and hand over". Stock, payment and receipt are recorded together.
-5. **POS** for counter sales. A barcode scanner works as a keyboard: click the search box and scan.
-6. Close the register with the counted cash. The difference is saved.
+1. **More > Cash Register**: open the register with the opening float.
+2. **Orders** (the first page): every new order arrives here by itself, with the customer, the PDF, the options and the price box together. Open the PDF, type the price, press "Send the price". Then one button per step: "It's ready, tell the customer", then take the money and hand over. The customer accepts or declines on their order page, and nothing is printed before that. To let the site calculate prices instead, untick the box in **More > Printing Services**.
+3. At pickup, press "Take ... and hand over". Stock, payment and receipt are recorded together.
+4. **Sell at the counter** for counter sales. A barcode scanner works as a keyboard: click the search box and scan.
+5. Close the register with the counted cash. The difference is saved.
 
 ## Who can do what
 

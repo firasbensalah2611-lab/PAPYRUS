@@ -36,6 +36,7 @@ export default async function OrderPage(props: Params<{ id: string }>) {
   const others = (serve ?? []).filter((x) => x.id !== o.shop_id);
   return (
     <>
+      <Link href={`/${l}/admin`} className="no-print mb-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{a("h.back")}</Link>
       <Head title={o.ref}><Pill s={o.status}>{t(`status.${o.status}` as SiteKey)}</Pill><Pill s={o.payment_status}>{t(`pay.${o.payment_status}` as SiteKey)}</Pill><Link href={`/${l}/admin/receipt/${o.id}`} target="_blank" className={btn("outline", true)}>{a("or.receipt")}</Link></Head>
       <div className="grid items-start gap-5 xl:grid-cols-[1.5fr_1fr]">
         <div className="flex flex-col gap-5">

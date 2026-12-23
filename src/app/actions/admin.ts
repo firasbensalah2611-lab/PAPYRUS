@@ -314,10 +314,10 @@ export async function staffLink(uid: string, l: string): Promise<Result<string>>
 // ───────── customer files ─────────
 const visibleDoc = async (docId: string) => (await (await userClient()).from("uploaded_documents").select("id, path, filename, status, orders(ref, shop_id)").eq("id", docId).maybeSingle()).data;
 /** A link that works for five minutes, after checking this person may see this order's files. */
-export async function documentLink(docId: string): Promise<Result<string>> {
+export async function documentLink(docId: string, inline = false): Promise<Result<string>> {
   const s = await getStaff(), d = s && (await visibleDoc(docId));
   if (!d || d.status !== "valid") return fail("FORBIDDEN");
-  const { data, error } = await serviceClient().storage.from("documents").createSignedUrl(d.path, 300, { download: d.filename });
+  const { data, error } = await serviceClient().storage.from("documents").createSignedUrl(d.path, 300, inline ? {} : { download: d.filename });
   if (error) return fail("DOCUMENT_MISSING");
   await audit(s, "open_file", "uploaded_documents", d.orders?.ref ?? d.id, d.orders?.shop_id ?? null, { file: d.filename });
   return ok(data.signedUrl);

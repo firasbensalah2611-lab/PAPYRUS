@@ -25,7 +25,7 @@ export function useAct() {
 
 export type OpField = { name: string; label: string; type: "money" | "int" | "text" | "textarea" | "datetime" | "date" | "select" | "bool"; options?: { value: string; label: string }[]; value?: string; required?: boolean; hint?: string };
 /** A small form for one database operation. Prices are typed in dinars and sent in millimes. */
-export function OpForm({ op, args = {}, fields = [], label, tone = "solid", withKey, confirm, row, keepOpen }: { op: Operation; args?: Record<string, Json>; fields?: OpField[]; label: string; tone?: "solid" | "outline" | "danger" | "soft"; withKey?: boolean; confirm?: string; row?: boolean; keepOpen?: boolean }) {
+export function OpForm({ op, args = {}, fields = [], label, tone = "solid", withKey, confirm, row, big, keepOpen }: { op: Operation; args?: Record<string, Json>; fields?: OpField[]; label: string; tone?: "solid" | "outline" | "danger" | "soft"; withKey?: boolean; confirm?: string; row?: boolean; big?: boolean; keepOpen?: boolean }) {
   const a = useA(), act = useAct(), key = useRef(""), [ask, setAsk] = useState<FormData | null>(null), form = useRef<HTMLFormElement>(null);
   function send(f: FormData) {
     const out: Record<string, unknown> = { ...args };
@@ -50,10 +50,16 @@ export function OpForm({ op, args = {}, fields = [], label, tone = "solid", with
             : <input name={x.name} defaultValue={x.value} type={x.type === "datetime" ? "datetime-local" : x.type === "date" ? "date" : "text"} inputMode={x.type === "money" ? "decimal" : x.type === "int" ? "numeric" : undefined} dir={x.type === "text" ? undefined : "ltr"} className="field rtl:text-right" />}
         </Field></div>)}
       {ask ? <div className="flex flex-wrap items-center gap-3"><span className="font-semibold">{confirm}</span><button className={btn(tone, true)} disabled={act.busy}>{act.busy ? a("working") : a("confirm")}</button><Button small tone="soft" onClick={() => setAsk(null)}>{a("cancel")}</Button></div>
-        : <button className={cx(btn(tone, true), !row && "self-start")} disabled={act.busy}>{act.busy ? a("working") : label}</button>}
+        : <button className={cx(btn(tone, !big), big ? "w-full" : !row && "self-start")} disabled={act.busy}>{act.busy ? a("working") : label}</button>}
       <Alert>{act.error}</Alert>
     </form>
   );
+}
+/** Brings new orders in by themselves. It waits while someone is typing or the page is hidden. */
+export function AutoRefresh() {
+  const router = useRouter();
+  useEffect(() => { const i = setInterval(() => { if (!document.hidden && !document.activeElement?.matches("input, textarea, select")) router.refresh(); }, 30_000); return () => clearInterval(i); }, [router]);
+  return null;
 }
 /** Asks once before doing something that can't be undone. */
 export function Sure({ label, question, onYes, icon, tone = "outline" }: { label: string; question: string; onYes: () => Promise<Result<unknown>>; icon?: ReactNode; tone?: "outline" | "ghost" | "soft" }) {

@@ -8,14 +8,16 @@ import { lang, one, type Params } from "@/lib/page";
 import { userClient } from "@/lib/supabase/server";
 
 type Need = "any" | "manager" | "owner" | Perm;
-/** The 22 modules, in menu order, with what each one requires. The database enforces the same rules again. */
+/** The 23 modules, in menu order, with what each one requires. The database enforces the same rules again. */
 export const modules = [
-  ["overview", "", "any", "sales"], ["orders", "/orders", "orders", "sales"], ["quotations", "/quotations", "orders", "sales"], ["uploads", "/uploads", "orders", "sales"], ["pos", "/pos", "pos", "sales"], ["customers", "/customers", "orders", "sales"], ["students", "/students", "manager", "sales"],
+  ["overview", "", "any", "sales"], ["summary", "/summary", "manager", "money"], ["orders", "/orders", "orders", "sales"], ["quotations", "/quotations", "orders", "sales"], ["uploads", "/uploads", "orders", "sales"], ["pos", "/pos", "pos", "sales"], ["customers", "/customers", "orders", "sales"], ["students", "/students", "manager", "sales"],
   ["academic", "/academic", "catalog", "catalog"], ["general", "/general", "catalog", "catalog"], ["printing", "/printing", "owner", "catalog"], ["promotions", "/promotions", "catalog", "catalog"], ["inventory", "/inventory", "inventory", "catalog"], ["transfers", "/transfers", "inventory", "catalog"],
   ["register", "/register", "payments", "money"], ["expenses", "/expenses", "expenses", "money"], ["reports", "/reports", "reports", "money"],
   ["employees", "/employees", "owner", "site"], ["shops", "/shops", "owner", "site"], ["notifications", "/notifications", "orders", "site"], ["content", "/content", "owner", "site"], ["settings", "/settings", "owner", "site"], ["audit", "/audit", "manager", "site"],
 ] as const satisfies readonly (readonly [string, string, Need, "sales" | "catalog" | "money" | "site"])[];
 export type ModuleKey = (typeof modules)[number][0];
+/** What the shop needs every day. The menu shows these and folds everything else under "More". */
+export const daily: readonly ModuleKey[] = ["overview", "pos", "general", "academic"];
 export const allowed = (s: Staff, k: ModuleKey) => {
   const need: Need = modules.find((m) => m[0] === k)![2];
   return need === "any" || s.isOwner || (need === "owner" ? false : need === "manager" ? s.role === "manager" : s.can(need));

@@ -42,7 +42,7 @@ export function NavLinks({ items, pill }: { items: NavItem[]; pill?: boolean }) 
     );
   });
 }
-export function MobileMenu({ items, extra, langs, className }: { items: NavItem[]; extra: NavItem[]; langs: string[]; className?: string }) {
+export function MobileMenu({ items, more, extra, langs, className }: { items: NavItem[]; more?: { label: string; groups: { label: string; items: NavItem[] }[] }; extra: NavItem[]; langs: string[]; className?: string }) {
   const ref = useRef<HTMLDialogElement>(null), t = useT(), path = usePathname();
   useEffect(() => { ref.current?.close(); }, [path]);
   return (
@@ -56,6 +56,7 @@ export function MobileMenu({ items, extra, langs, className }: { items: NavItem[
             <button type="button" aria-label={t("nav.close")} onClick={() => ref.current?.close()} className="grid size-11 place-items-center rounded-field hover:bg-tint"><X aria-hidden size={26} /></button>
           </div>
           {items.map((i, k) => <Link key={i.href} href={i.href} onClick={() => ref.current?.close()} aria-current={isActive(path, i.href, k === 0) ? "page" : undefined} className="flex min-h-12 items-center rounded-field px-3 font-display text-xl text-strong aria-[current=page]:bg-tint">{i.label}</Link>)}
+          {!!more?.groups.length && <details className="mt-3 border-t border-line pt-2"><summary className="min-h-12 cursor-pointer px-3 py-2.5 text-lg font-semibold">{more.label}</summary>{more.groups.map((g) => <div key={g.label} className="mt-2"><p className="px-3 text-[0.92rem] text-muted">{g.label}</p>{g.items.map((i) => <Link key={i.href} href={i.href} onClick={() => ref.current?.close()} aria-current={isActive(path, i.href, false) ? "page" : undefined} className="flex min-h-11 items-center rounded-field px-3 text-strong aria-[current=page]:bg-tint">{i.label}</Link>)}</div>)}</details>}
           <div className="mt-4 flex flex-col border-t border-line pt-4">
             {extra.map((i) => <Link key={i.href} href={i.href} onClick={() => ref.current?.close()} className="flex min-h-11 items-center px-3">{i.label}</Link>)}
           </div>

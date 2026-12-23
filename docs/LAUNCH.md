@@ -64,7 +64,7 @@ Follow [WHATSAPP.md](WHATSAPP.md). Until then, "Send by hand" on each order open
 
 ## Launch checklist
 
-The dashboard overview shows the first items and ticks them as you go.
+**More > Summary and figures** shows the first items and ticks them as you go.
 
 - [ ] Both shops: address, phone, opening hours, map link, pickup instructions
 - [ ] Contact email and phone in Settings

@@ -22,7 +22,7 @@ test("a product with a photo is added in one short form and sold at the counter"
   await page.locator("input[type=file]").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: png });
   await expect(main(page).locator("img")).toBeVisible();
   await page.locator('[name^="stock_"]').first().fill("10");
-  await page.locator("summary").click();
+  await main(page).locator("summary").click();
   await page.locator("[name=cost]").fill("1");
   await page.locator("[name=barcode]").fill(code);
   await press(page, a("save"));
@@ -85,16 +85,20 @@ test("a print request is quoted, accepted, produced, paid and collected", async 
   await guest.getByRole("button", { name: t("print.send") }).click();
   await guest.waitForURL(/\/order\/PAP-/);
   const ref = guest.url().match(/PAP-[A-Z0-9-]+/)![0];
-  await page.goto("/fr/admin/quotations");
+  await page.goto("/fr/admin"); // new orders are the first thing the dashboard shows
   const job = main(page).getByRole("listitem").filter({ has: page.getByRole("link", { name: ref }) });
   // The file opens through a short-lived private link only.
   const [dl] = await Promise.all([page.waitForEvent("download"), job.getByRole("button", { name: a("or.download") }).click()]);
   expect(dl.suggestedFilename()).toBe("these.pdf");
   const { data: doc } = await api().from("uploaded_documents").select("path").eq("filename", "these.pdf").order("created_at", { ascending: false }).limit(1).single();
   expect((await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/documents/${doc!.path}`)).ok).toBe(false);
+  await expect(job).toContainText("Client Devis");
+  const view = await job.getByRole("link", { name: a("h.openPdf") }).getAttribute("href"), shown = await page.request.get(view!);
+  expect(shown.headers()["content-type"]).toContain("application/pdf");
+  expect((await guest.request.get(view!)).status()).toBe(404); // staff only
   await job.locator("[name=p_amount]").fill("45");
-  await job.getByRole("button", { name: a("q.send") }).click();
-  await expect(job).toHaveCount(0); // no longer waiting for a price
+  await job.getByRole("button", { name: a("h.sendPrice") }).click();
+  await expect(job).toContainText(a("h.waiting"));
   await main(page).getByRole("link", { name: ref }).click();
   await page.waitForURL("**/admin/orders/*");
   await expect(main(page).getByText(a("q.sent"), { exact: true })).toBeVisible();
@@ -105,8 +109,15 @@ test("a print request is quoted, accepted, produced, paid and collected", async 
   await page.reload();
   await expect(main(page).getByRole("link", { name: a("or.manual") }).first()).toHaveAttribute("href", /^(mailto:|https:\/\/wa\.me\/216)/);
   await press(page, a("or.act.in_production"));
-  await press(page, a("or.act.ready"));
-  await press(page, a("or.collect", { n: "45,000\u00a0DT" }));
+  await expect(main(page).getByText(t("status.in_production")).first()).toBeVisible();
+  // The rest is done from the first page, one button at a time.
+  await page.goto("/fr/admin?step=work");
+  await job.getByRole("button", { name: a("h.isReady") }).click();
+  await expect(job).toHaveCount(0);
+  await page.goto("/fr/admin?step=ready");
+  await job.getByRole("button", { name: a("or.collect", { n: "45,000\u00a0DT" }) }).click();
+  await expect(job).toHaveCount(0);
+  await page.goto(`/fr/admin?q=${ref}`);
   await expect(main(page).getByText(t("status.collected")).first()).toBeVisible();
   await guest.reload();
   await expect(guest.getByText(t("status.collected")).first()).toBeVisible();
