@@ -1,0 +1,36 @@
+{
+  "name": "papyrus-desktop",
+  "productName": "PAPYRUS",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PAPYRUS dashboard for Windows",
+  "author": "PAPYRUS",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/rules.js",
+    "icons": "node make-icons.cjs",
+    "dist": "node build.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "publish": null,
+    "appId": "tn.papyrus.dashboard",
+    "productName": "PAPYRUS",
+    "files": ["main.js", "rules.js", "offline.html", "assets/*"],
+    "directories": { "output": "dist", "buildResources": "assets" },
+    "electronLanguages": ["fr", "ar", "en-US"],
+    "win": { "icon": "assets/icon.png" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "runAfterFinish": true,
+      "shortcutName": "PAPYRUS",
+      "artifactName": "PAPYRUS-Setup.exe"
+    }
+  }
+}
