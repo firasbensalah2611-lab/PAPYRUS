@@ -1027,14 +1027,14 @@ isOneToOne: false
                   ]
                 },"uploaded_documents": {
                   Row: {
-                    "created_at": string,"delete_after": string | null,"delete_error": string | null,"deleted_at": string | null,"filename": string,"id": string,"order_id": string | null,"pages": number | null,"path": string,"session_hash": string,"size_bytes": number | null,"status": string,"user_id": string | null
+                    "created_at": string,"delete_after": string | null,"delete_error": string | null,"deleted_at": string | null,"filename": string,"id": string,"order_id": string | null,"pages": number | null,"path": string,"session_hash": string,"size_bytes": number | null,"status": string,"suggested_order": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"delete_after"?: string | null,"delete_error"?: string | null,"deleted_at"?: string | null,"filename": string,"id"?: string,"order_id"?: string | null,"pages"?: number | null,"path": string,"session_hash": string,"size_bytes"?: number | null,"status"?: string,"user_id"?: string | null
+                    "created_at"?: string,"delete_after"?: string | null,"delete_error"?: string | null,"deleted_at"?: string | null,"filename": string,"id"?: string,"order_id"?: string | null,"pages"?: number | null,"path": string,"session_hash": string,"size_bytes"?: number | null,"status"?: string,"suggested_order"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"delete_after"?: string | null,"delete_error"?: string | null,"deleted_at"?: string | null,"filename"?: string,"id"?: string,"order_id"?: string | null,"pages"?: number | null,"path"?: string,"session_hash"?: string,"size_bytes"?: number | null,"status"?: string,"user_id"?: string | null
+                    "created_at"?: string,"delete_after"?: string | null,"delete_error"?: string | null,"deleted_at"?: string | null,"filename"?: string,"id"?: string,"order_id"?: string | null,"pages"?: number | null,"path"?: string,"session_hash"?: string,"size_bytes"?: number | null,"status"?: string,"suggested_order"?: string | null,"user_id"?: string | null
                   }
                   Relationships: [
                     {

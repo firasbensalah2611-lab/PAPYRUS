@@ -196,6 +196,17 @@ describe("printing", () => {
     expect(await order(o.id)).toMatchObject({ total_m: 8000, status: "confirmed" });
     await expect(as("service", "select respond_quote($1,true)", [o.id])).rejects.toThrow("NO_QUOTE");
   });
+  it("keeps a file for the order it probably belongs to while that order is open", async () => {
+    const o = await place(A, [], { print: { service_id: await svc("document"), config: { ...cfg, pages: 1 } } }), h = key();
+    const [d] = await root<{ id: string }>("insert into uploaded_documents (session_hash,path,filename,pages,status,created_at) values ($1,$1,'seul.pdf',2,'valid', now() - interval '2 days') returning id", [h]);
+    const due = async () => (await as<{ id: string }>("service", "select id from documents_due()")).some((x) => x.id === d.id);
+    expect(await due()).toBe(true);
+    await root("update uploaded_documents set suggested_order = $2 where id = $1", [d.id, o.id]);
+    expect(await due()).toBe(false);
+    expect(await as(empA, "select id from uploaded_documents where id = $1", [d.id])).toEqual([]); // not theirs to see yet
+    await status(empA, o.id, "cancelled");
+    expect(await due()).toBe(true);
+  });
   it("schedules file deletion after collection, never for active orders", async () => {
     const session_hash = key();
     const [d] = await root<{ id: string }>("insert into uploaded_documents (session_hash,path,filename,pages,status) values ($1,$1,'a.pdf',2,'valid') returning id", [session_hash]);

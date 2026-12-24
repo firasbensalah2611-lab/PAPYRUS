@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { anon, api, auth, clearLimits, pdf } from "./helpers";
+import { getA } from "../../src/i18n/admin";
 import { createHash, randomUUID } from "node:crypto";
 
 test.beforeAll(clearLimits);
@@ -66,4 +67,31 @@ test("a file without an order is shown to the owner only, and can be downloaded"
   }
   await api().storage.from("documents").remove([path]);
   await api().from("uploaded_documents").delete().eq("id", id);
+});
+
+test("the owner decides whether a kept file belongs to an order, and can change their mind", async ({ browser }) => {
+  const id = randomUUID(), path = `test/${id}.pdf`, ref = `PAP-T${id.slice(0, 3)}-${id.slice(9, 13)}`.toUpperCase(), a = getA("fr");
+  const { data: shop } = await api().from("shops").select("id").limit(1).single();
+  const { data: o, error } = await api().from("orders").insert({ ref, shop_id: shop!.id, department: "printing", channel: "online", customer_type: "guest", full_name: "Client Sans Fichier", status: "awaiting_confirmation" }).select("id").single();
+  expect(error).toBeNull();
+  await api().storage.from("documents").upload(path, await pdf(2), { contentType: "application/pdf" });
+  await api().from("uploaded_documents").insert({ id, session_hash: "y".repeat(64), path, filename: "probable.pdf", status: "valid", pages: 2, size_bytes: 900, suggested_order: o!.id });
+  const linked = async () => (await api().from("uploaded_documents").select("order_id, suggested_order").eq("id", id).single()).data;
+  const c = await browser.newContext({ storageState: auth("owner") }), p = await c.newPage(), card = p.locator("main li").filter({ hasText: ref });
+  const press = async (name: string, times = 1) => { for (let i = 0; i < times; i++) await card.getByRole("button", { name, exact: true }).click(); };
+  await p.goto(`/fr/admin?q=${ref}`);
+  await expect(card).toContainText(a("h.maybeFile"));
+  await press(a("h.fileYes"));
+  await expect(card).not.toContainText(a("h.maybeFile"));
+  await expect(card).toContainText("probable.pdf");
+  expect(await linked()).toEqual({ order_id: o!.id, suggested_order: o!.id });
+  await press(a("h.wrongFile"), 2);
+  await expect(card).toContainText(a("h.maybeFile"));
+  await press(a("h.fileNo"), 2);
+  await expect(card).not.toContainText("probable.pdf");
+  expect(await linked()).toEqual({ order_id: null, suggested_order: null });
+  await c.close();
+  await api().storage.from("documents").remove([path]);
+  await api().from("uploaded_documents").delete().eq("id", id);
+  await api().from("orders").delete().eq("id", o!.id);
 });

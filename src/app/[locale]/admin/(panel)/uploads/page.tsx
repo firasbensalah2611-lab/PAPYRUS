@@ -15,7 +15,7 @@ export default async function Uploads(props: Params) {
   let q = c.sb.from("uploaded_documents").select("*, orders!inner(id, ref, full_name, shop_id)", { count: "exact" }).eq("status", state).order("created_at", { ascending: false });
   if (c.shop) q = q.eq("orders.shop_id", c.shop);
   if (text) q = q.ilike("filename", `%${text}%`);
-  let loose = serviceClient().from("uploaded_documents").select("id, filename, created_at, pages, size_bytes").is("order_id", null).eq("status", "valid").order("created_at", { ascending: false }).limit(100);
+  let loose = serviceClient().from("uploaded_documents").select("id, filename, created_at, pages, size_bytes").is("order_id", null).is("suggested_order", null).eq("status", "valid").order("created_at", { ascending: false }).limit(100);
   if (text) loose = loose.ilike("filename", `%${text}%`);
   const [{ data, count }, { data: alone }] = await Promise.all([q.range(...span(c.page)), s.isOwner && state === "valid" ? loose : { data: [] }]);
   return (

@@ -1,5 +1,5 @@
 import "server-only";
-import type { userClient } from "@/lib/supabase/server";
+import { serviceClient, type userClient } from "@/lib/supabase/server";
 import { clean, endOf, everything, isId, startOf } from "./panel";
 
 type SB = Awaited<ReturnType<typeof userClient>>;
@@ -21,6 +21,11 @@ export function orderQuery(sb: SB, { sp, shop, from, to }: Scope) {
   if (to) q = q.lt("created_at", endOf(to));
   if (text) { const d = text.replace(/\D/g, ""); q = q.or(`ref.ilike.%${text}%,full_name.ilike.%${text}%,email.ilike.%${text}%${d.length >= 3 ? `,phone_norm.ilike.%${d}%` : ""}`); }
   return q;
+}
+/** Files kept for these orders until the owner says whether they match. Call it for the owner only. */
+export async function suggestedFiles(orders: string[]) {
+  if (!orders.length) return [];
+  return (await serviceClient().from("uploaded_documents").select("id, filename, pages, created_at, suggested_order").in("suggested_order", orders).is("order_id", null).eq("status", "valid").order("created_at")).data ?? [];
 }
 export function customerQuery(sb: SB, { sp }: Scope) {
   let q = sb.from("customers").select("*, orders(count)", { count: "exact" }).order("created_at", { ascending: false }).order("id");

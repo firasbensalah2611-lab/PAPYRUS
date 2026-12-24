@@ -326,6 +326,20 @@ export async function documentLink(docId: string, inline = false): Promise<Resul
   await audit(s, "open_file", "uploaded_documents", d.orders?.ref ?? d.id, d.orders?.shop_id ?? null, { file: d.filename });
   return ok(data.signedUrl);
 }
+/** The owner's answer about a file that probably belongs to an order. "undo" takes back an earlier yes. */
+export async function settleFile(docId: string, answer: "yes" | "no" | "undo"): Promise<Result> {
+  const s = await getStaff();
+  if (!s?.isOwner) return fail("FORBIDDEN");
+  const sb = serviceClient(), { data: d } = await sb.from("uploaded_documents").select("id, filename, order_id, suggested_order").eq("id", docId).eq("status", "valid").maybeSingle();
+  if (!d?.suggested_order || (answer === "undo" ? d.order_id !== d.suggested_order : d.order_id !== null)) return fail("DOCUMENT_MISSING");
+  const { data: o } = await sb.from("orders").select("id, ref, shop_id").eq("id", d.suggested_order).maybeSingle();
+  if (!o) return fail("DOCUMENT_MISSING");
+  const { error } = await sb.from("uploaded_documents").update(answer === "yes" ? { order_id: o.id } : answer === "undo" ? { order_id: null } : { suggested_order: null }).eq("id", d.id);
+  if (error) return dbError(error);
+  await audit(s, `file_match_${answer}`, "uploaded_documents", o.ref, o.shop_id, { file: d.filename });
+  refresh();
+  return ok(undefined);
+}
 export async function deleteDocument(docId: string): Promise<Result> {
   const s = await getStaff(), d = s && (await visibleDoc(docId));
   if (!s || !d || !(s.isOwner || s.role === "manager")) return fail("FORBIDDEN");

@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { DeleteFile, FileButton, OpForm } from "@/components/admin/client";
+import { DeleteFile, FileButton, OpForm, SettleFile } from "@/components/admin/client";
+import { SuggestedFiles } from "@/components/admin/orders";
 import { Head, Panel } from "@/components/admin/parts";
 import { Alert, btn, cx, Pill } from "@/components/ui";
 import { pick, type SiteKey } from "@/i18n";
 import type { AdminKey } from "@/i18n/admin";
 import { isId, panel } from "@/lib/admin/panel";
+import { suggestedFiles } from "@/lib/admin/queries";
 import { getPrintOptions } from "@/lib/data";
 import { bytes, date, dateTime, money } from "@/lib/format";
 import { renderNote } from "@/lib/notify";
@@ -33,7 +35,7 @@ export default async function OrderPage(props: Params<{ id: string }>) {
     const r = await renderNote(m);
     return r && (m.channel === "whatsapp" ? `https://wa.me/${waNumber(o.phone)}?text=${encodeURIComponent(r.body)}` : `mailto:${encodeURIComponent(o.email!)}?subject=${encodeURIComponent(r.subject)}&body=${encodeURIComponent(r.body)}`);
   }));
-  const others = (serve ?? []).filter((x) => x.id !== o.shop_id);
+  const maybe = s.isOwner ? await suggestedFiles([o.id]) : [], others = (serve ?? []).filter((x) => x.id !== o.shop_id);
   return (
     <>
       <Link href={`/${l}/admin`} className="no-print mb-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{a("h.back")}</Link>
@@ -46,7 +48,8 @@ export default async function OrderPage(props: Params<{ id: string }>) {
             <dl className="mt-2 border-t border-line pt-3">{o.discount_m > 0 && <Row k={t("cart.discount")}>−{money(o.discount_m, l)}</Row>}<Row k={a("total")}><span className="text-xl text-strong">{o.total_m === null ? t("order.tbd") : money(o.total_m, l)}</span>{o.price_is_estimate && o.total_m !== null && ` (${t("order.estimate")})`}</Row>{o.paid_m > 0 && <Row k={a("or.paid")}>{money(o.paid_m, l)}</Row>}{due !== null && due > 0 && live && <Row k={a("or.due")}>{money(due, l)}</Row>}</dl>
             {o.customer_note && <p className="mt-3 rounded-field bg-[#fff6e3] p-4 whitespace-pre-line"><strong>{a("or.customerNote")}: </strong>{o.customer_note}</p>}
           </Panel>
-          {(docs ?? []).length > 0 && <Panel title={a("or.files")}><ul className="divide-y divide-line">{docs!.map((d) => <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="min-w-0"><strong dir="auto" className="break-all">{d.filename}</strong><span className="block text-[0.95rem] text-muted">{d.pages} {a("u.pages")} · {bytes(d.size_bytes ?? 0, l)}{d.delete_after && d.status === "valid" && ` · ${a("or.deleteAfter")} ${date(d.delete_after, l)}`}</span></span>{d.status === "valid" ? <span className="flex flex-wrap gap-2"><FileButton id={d.id} />{manager && <DeleteFile id={d.id} />}</span> : <span className="text-muted">{a("or.deleted")}</span>}</li>)}</ul></Panel>}
+          {maybe.length > 0 && <Panel title={a("or.files")}><SuggestedFiles c={c} files={maybe} /></Panel>}
+          {(docs ?? []).length > 0 && <Panel title={a("or.files")}><ul className="divide-y divide-line">{docs!.map((d) => <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="min-w-0"><strong dir="auto" className="break-all">{d.filename}</strong><span className="block text-[0.95rem] text-muted">{d.pages} {a("u.pages")} · {bytes(d.size_bytes ?? 0, l)}{d.delete_after && d.status === "valid" && ` · ${a("or.deleteAfter")} ${date(d.delete_after, l)}`}</span></span>{d.status === "valid" ? <span className="flex flex-wrap gap-2"><FileButton id={d.id} />{s.isOwner && d.suggested_order === o.id && <SettleFile id={d.id} linked />}{manager && <DeleteFile id={d.id} />}</span> : <span className="text-muted">{a("or.deleted")}</span>}</li>)}</ul></Panel>}
           {live && <Panel title={a("or.move")}>
             {o.status === "ready" && due !== null && (due === 0 || s.can("payments")) && <div className="mb-5"><OpForm op="collect_order" withKey args={{ p_order: o.id }} label={due > 0 ? a("or.collect", { n: money(due, l) }) : a("or.handover")} /></div>}
             {blocked && <div className="mb-4"><Alert>{a("q.waiting")}</Alert></div>}

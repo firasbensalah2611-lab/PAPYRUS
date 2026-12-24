@@ -6,7 +6,7 @@ import { Search, Trash2, X } from "lucide-react";
 import { pick } from "@/i18n";
 import { adminError, getA, type AdminKey } from "@/i18n/admin";
 import { useLocale } from "@/i18n/client";
-import { addStaff, deleteDocument, deleteExpense, deleteRecord, documentLink, findProducts, importProducts, operate, productAction, saveRecord, saveSettings, saveStaff, sendWaiting, setHandled, setServiceShops, staffLink, uploadImage, type Operation, type Pick } from "@/app/actions/admin";
+import { addStaff, deleteDocument, deleteExpense, deleteRecord, documentLink, findProducts, importProducts, operate, productAction, saveRecord, saveSettings, saveStaff, sendWaiting, setHandled, setServiceShops, settleFile, staffLink, uploadImage, type Operation, type Pick } from "@/app/actions/admin";
 import type { Json } from "@/lib/database.types";
 import { money, parseMoney } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
@@ -77,6 +77,13 @@ export function FileButton({ id }: { id: string }) {
   return <span><Button small tone="soft" disabled={act.busy} onClick={() => act.run(() => documentLink(id), (u) => location.assign(u))}>{a("or.download")}</Button><Alert>{act.error}</Alert></span>;
 }
 export const DeleteFile = ({ id }: { id: string }) => { const a = useA(); return <Sure label={a("u.deleteNow")} question={a("deleteSure")} tone="ghost" onYes={() => deleteDocument(id)} />; };
+/** Says whether a file kept for an order is really that order's file. */
+export function SettleFile({ id, linked }: { id: string; linked?: boolean }) {
+  const a = useA();
+  if (linked) return <Sure label={a("h.wrongFile")} question={a("h.wrongFileSure")} tone="ghost" onYes={() => settleFile(id, "undo")} />;
+  return <span className="flex flex-wrap items-center gap-2"><YesFile id={id} /><Sure label={a("h.fileNo")} question={a("h.fileNoSure")} onYes={() => settleFile(id, "no")} /></span>;
+}
+function YesFile({ id }: { id: string }) { const a = useA(), act = useAct(); return <><Button small disabled={act.busy} onClick={() => act.run(() => settleFile(id, "yes"))}>{a("h.fileYes")}</Button><Alert>{act.error}</Alert></>; }
 export const DeleteExpense = ({ id }: { id: string }) => { const a = useA(); return <Sure label={a("delete")} question={a("deleteSure")} tone="ghost" onYes={() => deleteExpense(id)} />; };
 export function HandledButton({ id, handled }: { id: string; handled: boolean }) { const a = useA(), act = useAct(); return <Button small tone={handled ? "ghost" : "soft"} disabled={act.busy} onClick={() => act.run(() => setHandled(id, !handled))}>{a(handled ? "ct.reopen" : "ct.handled")}</Button>; }
 export function SendWaiting() {
