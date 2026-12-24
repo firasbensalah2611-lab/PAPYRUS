@@ -13,7 +13,7 @@ import { createClient } from "@supabase/supabase-js";
 import { PDFDocument } from "pdf-lib";
 import { _electron, chromium } from "playwright";
 
-const base = "http://127.0.0.1:3100", supa = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const base = process.env.BASE_URL ?? "http://127.0.0.1:3100", supa = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 if (!/127\.0\.0\.1|localhost/.test(supa)) throw new Error("This test only runs against a local Supabase");
 const dir = path.resolve(import.meta.dirname, ".."), shots = process.env.SHOTS, executablePath = createRequire(path.join(dir, "main.js"))("electron");
 const sb = createClient(supa, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
