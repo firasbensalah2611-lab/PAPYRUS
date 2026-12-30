@@ -182,3 +182,14 @@ test("the contact form reaches the shop", async ({ page }) => {
   await expect(page.getByText(getT("ar")("contact.sent"))).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
+
+test("two phone numbers in one shop each get their own call link", async ({ page }) => {
+  const { data: s } = await api().from("shops").select("id, phone").order("sort").limit(1).single();
+  await api().from("shops").update({ phone: "20 111 222 / 20 333 444" }).eq("id", s!.id);
+  try {
+    for (const path of ["/fr/locations", "/ar/contact"]) {
+      await page.goto(path);
+      for (const n of ["20111222", "20333444"]) await expect(page.locator(`main a[href="tel:${n}"]`).first()).toBeVisible();
+    }
+  } finally { await api().from("shops").update({ phone: s!.phone }).eq("id", s!.id); }
+});
