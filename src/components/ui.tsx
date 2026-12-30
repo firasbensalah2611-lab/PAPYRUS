@@ -25,13 +25,15 @@ export function Art({ name, alt = "", className, eager }: { name: string; alt?: 
 }
 export function Logo({ name = "PAPYRUS", light, src, student }: { name?: string; light?: boolean; src?: string | null; student?: boolean }) {
   const ink = light ? "#ffffff" : student ? "#2f2756" : "#14284b";
+  const fold = student ? "#f5a98c" : "#5ba8a0", leg = light ? fold : student ? "#c4573a" : "#0f766e";
   return (
     <span className="inline-flex items-center gap-3" dir="ltr">
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="" className="h-9 w-auto" />
       ) : (
-        <svg width="26" height="32" viewBox="0 0 26 32" aria-hidden="true"><path d="M0 0H17L26 9V32H0Z" fill={ink} /><path d="M17 0V9H26Z" fill={student ? "#f5a98c" : "#5ba8a0"} /></svg>
+        // The A and H mark. scripts/make-logo.mjs draws the same shapes for the icons.
+        <svg width="37" height="32" viewBox="0 0 30 26" aria-hidden="true"><path d="M11.6 0H16.4L5.2 26H0Z" fill={leg} /><path d="M11.6 0H16.4V15.6H25.2V0L30 4.8V26H25.2V20H16.4V26H11.6V20H7.78L9.68 15.6H11.6Z" fill={ink} /><path d="M25.2 0V4.8H30Z" fill={fold} /></svg>
       )}
       <span style={{ fontFamily: "var(--font-bodoni), serif", color: ink }} className="text-2xl font-semibold tracking-[0.06em]">{name}</span>
     </span>
