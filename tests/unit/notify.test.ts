@@ -1,11 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ notes: [] as Record<string, unknown>[], finished: [] as Record<string, unknown>[], smtp: [] as { conf: { auth: { user: string; pass: string } }; msg: { from: string; to: string; subject: string } }[], smtpFail: false, email: null as null | ((o: unknown, k: unknown) => unknown), template: "papyrus_ready" as string | null }));
+const state = vi.hoisted(() => ({ notes: [] as Record<string, unknown>[], finished: [] as Record<string, unknown>[], smtp: [] as { conf: { auth: { user: string; pass: string } }; msg: { from: string; to: string; subject: string } }[], smtpFail: false, room: true, email: null as null | ((o: unknown, k: unknown) => unknown), template: "papyrus_ready" as string | null }));
 const order = { id: "o1", ref: "PAP-TEST", full_name: "Amel", total_m: 5000, eta: null, shops: { name_fr: "Boutique" } };
 vi.mock("@/lib/supabase/server", () => {
   const rows: Record<string, unknown> = { orders: order, order_items: [], quotations: null, notification_templates: { get subject() { return "{{ref}}"; }, body: "{{name}} {{total}} {{missing}}", get provider_template() { return state.template; } } };
   const chain = (data: unknown) => { const q: Record<string, unknown> = { then: (f: (x: unknown) => unknown) => Promise.resolve({ data, error: null }).then(f) }; for (const k of ["select", "eq", "order", "limit", "single", "maybeSingle"]) q[k] = () => q; return q; };
-  return { serviceClient: () => ({ from: (t: string) => chain(rows[t]), rpc: async (n: string, a: Record<string, unknown>) => { if (n === "claim_notifications") return { data: state.notes, error: null }; state.finished.push(a); return { error: null }; } }) };
+  return { serviceClient: () => ({ from: (t: string) => chain(rows[t]), rpc: async (n: string, a: Record<string, unknown>) => { if (n === "claim_notifications") return { data: state.notes, error: null }; if (n === "hit_rate_limit") return { data: state.room, error: null }; state.finished.push(a); return { error: null }; } }) };
 });
 vi.mock("resend", () => ({ Resend: class { emails = { send: (o: unknown, k: unknown) => state.email!(o, k) }; } }));
 vi.mock("nodemailer", () => ({ createTransport: (conf: never) => ({ sendMail: async (msg: never) => { if (state.smtpFail) throw new Error("Invalid login"); state.smtp.push({ conf, msg }); return { accepted: ["a@b.tn"], messageId: "<m1>", response: "250 OK" }; } }) }));
@@ -58,4 +58,19 @@ it("emails link to the second address when one is set", async () => {
   expect((await orderVars("o1", "fr"))!.vars.link).toBe("https://main.test/fr/track?ref=PAP-TEST");
   vi.stubEnv("LINK_URL", "https://second.test/");
   expect((await orderVars("o1", "fr"))!.vars.link).toBe("https://second.test/fr/track?ref=PAP-TEST");
+});
+
+it("a name typed on an order can't put a link in the email", async () => {
+  const { plainName } = await import("@/lib/notify");
+  for (const x of ["Vous avez gagné https://evil.example/a", "Cliquez www.evil.example", "evil.example/x", "a@evil.example", "x\nhttp://evil.example"]) expect(plainName(x), x).not.toMatch(/:\/\/|www\.|@|\w\.\w/);
+  for (const x of ["Amel Ben Salah", "أمل بن صالح", "Jean-Pierre D'Arc", "Dr. Amel"]) expect(plainName(x)).toBe(x);
+});
+it("past the hourly limit an order email waits, and staff messages still go", async () => {
+  vi.stubEnv("GMAIL_USER", "shop@gmail.com"); vi.stubEnv("GMAIL_APP_PASSWORD", "x"); vi.stubEnv("APP_SECRET", "x".repeat(32));
+  state.notes = [{ ...note("email", "new"), event: "order_submitted" }, note("email", "ready")];
+  state.room = false;
+  expect(await dispatch()).toEqual({ sent: 1, failed: 1, awaiting_config: 0 });
+  expect(state.finished.find((x) => x.p_id === "new")).toMatchObject({ p_status: "failed", p_detail: expect.stringContaining("Too many") });
+  state.room = true;
+  expect(await dispatch()).toEqual({ sent: 2, failed: 0, awaiting_config: 0 });
 });

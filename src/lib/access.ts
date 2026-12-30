@@ -30,6 +30,9 @@ export async function uploadSession(create: boolean) {
 }
 export async function clientIp() {
   const h = await headers();
+  // The second address passes requests on from its own servers. It names the visitor, and proves itself with the shared secret.
+  const want = env.proxySecret, got = h.get("x-papyrus-proxy"), visitor = h.get("x-papyrus-visitor");
+  if (want && got && visitor && timingSafeEqual(createHash("sha256").update(got).digest(), createHash("sha256").update(want).digest())) return visitor;
   return h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
 }
 /** Calls allowed from one internet address, per number of seconds. Kept high: a faculty's Wi-Fi, a phone network or the

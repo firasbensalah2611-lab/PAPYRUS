@@ -3,6 +3,7 @@ import { createTransport } from "nodemailer";
 import { Resend } from "resend";
 import { isLocale, pick, type Locale } from "@/i18n";
 import type { Database } from "./database.types";
+import { allow } from "./access";
 import { env } from "./env";
 import { dateTime, money } from "./format";
 import { waNumber } from "./phone";
@@ -12,6 +13,9 @@ type Note = Database["public"]["Tables"]["notifications"]["Row"];
 type Sent = { status: "sent" | "failed" | "awaiting_config"; detail: string; id?: string };
 export const fill = (text: string, v: Record<string, string>) => text.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? "");
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+/** Anyone can type a name on an order, and the shop then writes to the address they gave. The name must never carry a link. */
+export const plainName = (s: string) => s.replace(/https?:\/\/|www\./gi, " ").replace(/[./:@\\](?=\S)/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
 
 export async function orderVars(orderId: string, l: Locale) {
   const sb = serviceClient();
@@ -25,7 +29,7 @@ export async function orderVars(orderId: string, l: Locale) {
   return {
     order: o,
     vars: {
-      name: o.full_name, ref: o.ref, items: (items ?? []).map((i) => `- ${pick(i, "name", l)} × ${i.qty}`).join("\n"),
+      name: plainName(o.full_name), ref: o.ref, items: (items ?? []).map((i) => `- ${pick(i, "name", l)} × ${i.qty}`).join("\n"),
       total: o.total_m === null ? tbd : money(o.total_m, l), shop: pick(o.shops, "name", l), address: pick(o.shops, "address", l) || soon,
       hours: pick(o.shops, "hours", l) || soon, pickup: pick(o.shops, "pickup", l), eta: o.eta ? dateTime(o.eta, l) : soon,
       link: `${env.linkUrl}/${l}/track?ref=${o.ref}`, note: quote?.note ?? "",
@@ -44,6 +48,8 @@ export async function renderNote(n: Pick<Note, "event" | "channel" | "locale" | 
 async function sendEmail(n: Note): Promise<Sent> {
   const mail = env.email;
   if (!mail) return { status: "awaiting_config", detail: "No email service is set (Resend or Gmail)" };
+  // Anyone can order with somebody else's address. The order always goes through; past 12 an hour its email waits for a later try.
+  if (n.event === "order_submitted" && !(await allow("order-mail", 12, 3600, `mail:${n.recipient!.toLowerCase()}`))) return { status: "failed", detail: "Too many order emails to this address in one hour" };
   const m = await renderNote(n);
   if (!m) return { status: "failed", detail: "template or order missing" };
   const html = `<div dir="${m.l === "ar" ? "rtl" : "ltr"}" lang="${m.l}" style="font:16px/1.6 Arial,sans-serif;color:#20283a;max-width:560px;margin:auto;padding:24px"><p style="font:600 22px Georgia,serif;letter-spacing:1px;color:#14284b;margin:0 0 20px">PAPYRUS</p>${esc(m.body).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#0f766e">$1</a>').replace(/\n/g, "<br>")}</div>`;
