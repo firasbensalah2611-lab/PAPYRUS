@@ -266,7 +266,7 @@ export async function findProducts(q: string): Promise<Pick[]> {
 const member = z.object({ name: z.string().trim().min(2, "NAME_REQUIRED").max(120), role: z.enum(["owner", "manager", "employee"]), shop: z.union([z.uuid(), z.literal("")]), permissions: z.array(z.enum(PERMS as [string, ...string[]])), active: z.boolean() });
 const link = async (type: "invite" | "recovery", email: string, l: string) => {
   const { data, error } = await serviceClient().auth.admin.generateLink({ type, email });
-  return error ? { error } : { user: data.user, url: `${env.siteUrl}/${isLocale(l) ? l : "fr"}/auth/confirm?token_hash=${data.properties.hashed_token}&type=${type}` };
+  return error ? { error } : { user: data.user, url: `${env.linkUrl}/${isLocale(l) ? l : "fr"}/auth/confirm?token_hash=${data.properties.hashed_token}&type=${type}` };
 };
 export async function addStaff(input: Record<string, unknown>, l: string): Promise<Result<string>> {
   const me = await getStaff();

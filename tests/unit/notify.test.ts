@@ -52,3 +52,10 @@ it("sends through Gmail when only Gmail is set, and reports a refused password",
   expect((await dispatch()).failed).toBe(1);
   expect(state.finished.at(-1)).toMatchObject({ p_status: "failed", p_detail: "Invalid login" });
 });
+it("emails link to the second address when one is set", async () => {
+  const { orderVars } = await import("@/lib/notify");
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://main.test"); vi.stubEnv("LINK_URL", "");
+  expect((await orderVars("o1", "fr"))!.vars.link).toBe("https://main.test/fr/track?ref=PAP-TEST");
+  vi.stubEnv("LINK_URL", "https://second.test/");
+  expect((await orderVars("o1", "fr"))!.vars.link).toBe("https://second.test/fr/track?ref=PAP-TEST");
+});

@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { anon, api, auth, clearLimits, pdf } from "./helpers";
+import { anon, api, auth, clearLimits, pdf, phone } from "./helpers";
+import { getT } from "../../src/i18n";
 import { getA } from "../../src/i18n/admin";
 import { createHash, randomUUID } from "node:crypto";
+
+const t = getT("fr");
 
 test.beforeAll(clearLimits);
 test("private tables stay closed to the public key", async () => {
@@ -94,4 +97,28 @@ test("the owner decides whether a kept file belongs to an order, and can change 
   await api().storage.from("documents").remove([path]);
   await api().from("uploaded_documents").delete().eq("id", id);
   await api().from("orders").delete().eq("id", o!.id);
+});
+
+test("many people behind one address can order at the same time, one phone can't flood", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const order = async (tel: string) => {
+    const c = await browser.newContext({ storageState: { cookies: [], origins: [] } }), p = await c.newPage();
+    await p.goto("/fr/upload");
+    await p.locator("[name=noFile]").check();
+    await p.locator("input[name=shop]").first().check();
+    for (const [k, v] of Object.entries({ name: "Client Foule", phone: tel, email: "foule@papyrus.test" })) await p.locator(`[name=${k}]`).fill(v);
+    await p.locator("[name=agree]").check();
+    await p.getByRole("button", { name: t("print.send") }).click();
+    await expect(p.getByText(t("err.RATE_LIMIT")).or(p.getByText(t("order.tbd"))).first()).toBeVisible();
+    const placed = /\/order\/PAP-/.test(p.url());
+    await c.close();
+    return placed;
+  };
+  const start = Date.now(), all: boolean[] = [];
+  for (let i = 0; i < 4; i++) all.push(...await Promise.all(Array.from({ length: 6 }, () => order(phone()))));
+  expect(all.filter(Boolean)).toHaveLength(24);
+  console.log(`24 orders, 6 at a time: ${Date.now() - start} ms`);
+  const tel = phone(), flood = [];
+  for (let i = 0; i < 13; i++) flood.push(await order(tel));
+  expect(flood).toEqual([...Array(12).fill(true), false]);
 });

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { z } from "zod";
 import { isLocale, locales, type Locale } from "@/i18n";
-import { allow } from "@/lib/access";
+import { allow, allowShared } from "@/lib/access";
 import { getUser } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { dbError, fail, ok, type Result } from "@/lib/result";
@@ -19,7 +19,7 @@ const email = z.email({ error: "EMAIL_REQUIRED" }).trim().toLowerCase().max(200,
 export async function login(input: { email: string; password: string; next?: string; locale: string }): Promise<Result<string>> {
   const p = z.object({ email, password: z.string().min(1, "BAD_LOGIN").max(200) }).safeParse(input);
   if (!p.success) return first(p.error);
-  if (!(await allow("login", 20, 900)) || !(await allow("login-mail", 10, 900, `mail:${p.data.email}`))) return fail("RATE_LIMIT");
+  if (!(await allowShared("login")) || !(await allow("login-mail", 10, 900, `mail:${p.data.email}`))) return fail("RATE_LIMIT");
   const sb = await userClient(), { data, error } = await sb.auth.signInWithPassword(p.data);
   if (error) return fail(error.code === "email_not_confirmed" ? "EMAIL_NOT_VERIFIED" : error.status === 429 ? "RATE_LIMIT" : "BAD_LOGIN");
   const { data: staff } = await sb.from("staff").select("role").eq("user_id", data.user.id).eq("active", true).maybeSingle();
@@ -32,7 +32,7 @@ export async function register(input: unknown): Promise<Result> {
     year: z.uuid({ error: "YEAR_REQUIRED" }), password, agree: z.literal(true, { error: "AGREE_REQUIRED" }), locale: z.enum(locales),
   }).safeParse(input);
   if (!p.success) return first(p.error);
-  if (!(await allow("register", 8, 3600))) return fail("RATE_LIMIT");
+  if (!(await allowShared("register")) || !(await allow("register-mail", 4, 3600, `mail:${p.data.email}`))) return fail("RATE_LIMIT");
   const d = p.data;
   const { error } = await (await userClient()).auth.signUp({
     email: d.email, password: d.password,
@@ -45,7 +45,7 @@ export async function register(input: unknown): Promise<Result> {
 export async function forgot(input: { email: string; locale: string }): Promise<Result> {
   const p = email.safeParse(input.email);
   if (!p.success) return fail("EMAIL_REQUIRED");
-  if (!(await allow("forgot", 6, 3600))) return fail("RATE_LIMIT");
+  if (!(await allowShared("forgot")) || !(await allow("forgot-mail", 4, 3600, `mail:${p.data}`))) return fail("RATE_LIMIT");
   const { error } = await (await userClient()).auth.resetPasswordForEmail(p.data, { redirectTo: `${env.siteUrl}/${asLocale(input.locale)}/reset` });
   if (error) console.error("password reset", error.code);
   return ok(undefined);
@@ -53,7 +53,7 @@ export async function forgot(input: { email: string; locale: string }): Promise<
 /** Runs from a button, not on opening the link, because mail scanners open links and would use them up. */
 export async function confirmLink(input: { token: string; type: string; next?: string; locale: string }): Promise<Result<string>> {
   const types: EmailOtpType[] = ["signup", "email", "recovery", "invite", "email_change"], type = types.find((x) => x === input.type);
-  if (!type || !input.token || !(await allow("confirm", 20, 900))) return fail("LINK_BAD");
+  if (!type || !input.token || !(await allowShared("confirm"))) return fail("LINK_BAD");
   const { error } = await (await userClient()).auth.verifyOtp({ type, token_hash: String(input.token) });
   if (error) return fail("LINK_BAD");
   revalidatePath("/", "layout");

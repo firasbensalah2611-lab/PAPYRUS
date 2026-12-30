@@ -32,6 +32,10 @@ export async function clientIp() {
   const h = await headers();
   return h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
 }
+/** Calls allowed from one internet address, per number of seconds. Kept high: a faculty's Wi-Fi, a phone network or the
+ * second address puts many people behind one. The strict limits are per person: `subject` below. */
+export const shared = { login: [200, 900], register: [150, 3600], forgot: [60, 3600], confirm: [300, 900], order: [200, 3600], upload: [600, 3600], track: [200, 600], contact: [60, 3600] } as const;
+export const allowShared = (action: keyof typeof shared) => { const [max, seconds] = shared[action]; return allow(action, max, seconds); };
 /** True when the call may go ahead. Addresses are stored hashed. */
 export async function allow(action: string, max: number, seconds: number, subject?: string) {
   const who = createHash("sha256").update(env.appSecret + (subject ?? (await clientIp()))).digest("hex").slice(0, 24);

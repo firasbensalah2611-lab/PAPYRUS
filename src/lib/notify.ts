@@ -28,7 +28,7 @@ export async function orderVars(orderId: string, l: Locale) {
       name: o.full_name, ref: o.ref, items: (items ?? []).map((i) => `- ${pick(i, "name", l)} × ${i.qty}`).join("\n"),
       total: o.total_m === null ? tbd : money(o.total_m, l), shop: pick(o.shops, "name", l), address: pick(o.shops, "address", l) || soon,
       hours: pick(o.shops, "hours", l) || soon, pickup: pick(o.shops, "pickup", l), eta: o.eta ? dateTime(o.eta, l) : soon,
-      link: `${env.siteUrl}/${l}/track?ref=${o.ref}`, note: quote?.note ?? "",
+      link: `${env.linkUrl}/${l}/track?ref=${o.ref}`, note: quote?.note ?? "",
     } as Record<string, string>,
   };
 }

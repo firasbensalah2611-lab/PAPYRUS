@@ -16,6 +16,8 @@ export const env = {
   },
   get cronSecret() { return need("CRON_SECRET"); },
   get siteUrl() { return (process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, ""); },
+  /** The address put in emails and staff links, when it differs from the site's main one. */
+  get linkUrl() { return process.env.LINK_URL?.replace(/\/$/, "") || this.siteUrl; },
   /** Resend when it is configured, otherwise a Gmail address with an app password. */
   get email() {
     const { RESEND_API_KEY: key, EMAIL_FROM: from, GMAIL_USER: user, GMAIL_APP_PASSWORD: pass } = process.env;

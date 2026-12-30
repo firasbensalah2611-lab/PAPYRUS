@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { locales } from "@/i18n";
-import { allow, grantOrder, hasOrderGrant, uploadSession } from "@/lib/access";
+import { allow, allowShared, grantOrder, hasOrderGrant, uploadSession } from "@/lib/access";
 import { getStudent, getUser } from "@/lib/auth";
 import { getProducts, getSettings, type Product } from "@/lib/data";
 import type { Json } from "@/lib/database.types";
@@ -49,7 +49,7 @@ const printing = z.object({
   }),
 });
 async function place(w: z.infer<typeof who>, extra: Record<string, unknown>): Promise<Result<string>> {
-  if (!(await allow("order", 12, 3600))) return fail("RATE_LIMIT");
+  if (!(await allowShared("order")) || !(await allow("order-phone", 12, 3600, `phone:${normPhone(w.phone)}`))) return fail("RATE_LIMIT");
   const student = await getStudent();
   const { data, error } = await serviceClient().rpc("place_order", {
     p: { shop_id: w.shop, user_id: student?.user_id ?? null, full_name: w.name, phone: w.phone, email: w.email || student?.email || null, locale: w.locale, whatsapp_consent: w.whatsapp, note: w.note, idempotency_key: w.key, ...extra } as Json,
@@ -92,7 +92,7 @@ export async function startUpload(input: { name: string; size: number }): Promis
   if (!p.success) return fail("UPLOAD_FAILED");
   const { upload_max_mb } = await getSettings();
   if (p.data.size > upload_max_mb * 1048576) return fail("TOO_BIG");
-  if (!(await allow("upload", 40, 3600))) return fail("RATE_LIMIT");
+  if (!(await allowShared("upload"))) return fail("RATE_LIMIT");
   const sb = serviceClient(), id = randomUUID(), path = `${new Date().toISOString().slice(0, 7)}/${id}.pdf`;
   const { error } = await sb.from("uploaded_documents").insert({ id, session_hash: (await uploadSession(true))!, path, filename: p.data.name.replace(/[\u0000-\u001f\\/]/g, "_").slice(-150), user_id: (await getUser())?.id ?? null });
   if (error) return dbError(error);
@@ -135,7 +135,7 @@ export async function removeUpload(id: string): Promise<Result> {
 // ───────── following an order ─────────
 export async function track(input: { ref: string; phone: string }): Promise<Result<string>> {
   const ref = String(input.ref ?? "").trim().toUpperCase().slice(0, 30), phone = normPhone(input.phone);
-  if (!(await allow("track", 12, 600)) || !(await allow("track-ref", 10, 3600, `ref:${ref}`))) return fail("RATE_LIMIT");
+  if (!(await allowShared("track")) || !(await allow("track-ref", 10, 3600, `ref:${ref}`))) return fail("RATE_LIMIT");
   const { data } = phone.length < 8 ? { data: null } : await serviceClient().from("orders").select("id, ref").eq("ref", ref).eq("phone_norm", phone).maybeSingle();
   if (!data) return fail("TRACK_NOT_FOUND"); // the same answer whether the reference or the phone is wrong
   await grantOrder(data.id);
@@ -178,7 +178,7 @@ export async function sendContact(input: { name: string; contact: string; messag
   const p = z.object({ name: z.string().trim().min(2, "NAME_REQUIRED").max(120), contact: z.string().trim().min(5, "CONTACT_REQUIRED").max(160), message: z.string().trim().min(3, "MESSAGE_REQUIRED").max(4000), website: z.string() }).safeParse(input);
   if (!p.success) return code(p.error);
   if (p.data.website) return ok(undefined); // a hidden field only bots fill in
-  if (!(await allow("contact", 5, 3600))) return fail("RATE_LIMIT");
+  if (!(await allowShared("contact")) || !(await allow("contact-from", 5, 3600, `contact:${p.data.contact.toLowerCase()}`))) return fail("RATE_LIMIT");
   const { error } = await serviceClient().from("contact_messages").insert({ full_name: p.data.name, contact: p.data.contact, message: p.data.message });
   return error ? dbError(error) : ok(undefined);
 }
