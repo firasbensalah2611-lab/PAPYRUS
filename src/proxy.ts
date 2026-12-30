@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { isLocale, type Locale } from "@/i18n";
+import { env } from "@/lib/env";
 
 function preferred(req: NextRequest): Locale {
   const c = req.cookies.get("papyrus_lang")?.value;
@@ -39,6 +40,7 @@ export async function proxy(req: NextRequest) {
   let res = NextResponse.next({ request: { headers } });
   if (supa && req.cookies.getAll().some((c) => c.name.startsWith("sb-"))) {
     const sb = createServerClient(supa, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "", {
+      cookieOptions: env.authCookies,
       cookies: {
         getAll: () => req.cookies.getAll(),
         setAll: (all) => {

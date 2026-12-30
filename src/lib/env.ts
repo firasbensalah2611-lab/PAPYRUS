@@ -15,6 +15,10 @@ export const env = {
     return v;
   },
   get cronSecret() { return need("CRON_SECRET"); },
+  /** Sign-in cookies: never readable by scripts, and sent over https only on the live site. */
+  get authCookies() { return { httpOnly: true, sameSite: "lax", secure: this.siteUrl.startsWith("https"), path: "/" } as const; },
+  /** Shared with the second address, so it can say which visitor a request comes from. */
+  get proxySecret() { const v = process.env.PROXY_SECRET; return v && v.length >= 32 ? v : null; },
   get siteUrl() { return (process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, ""); },
   /** The address put in emails and staff links, when it differs from the site's main one. */
   get linkUrl() { return process.env.LINK_URL?.replace(/\/$/, "") || this.siteUrl; },

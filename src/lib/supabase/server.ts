@@ -10,6 +10,7 @@ import { env } from "@/lib/env";
 export const userClient = cache(async () => {
   const jar = await cookies();
   return createServerClient<Database>(env.supabaseUrl, env.publishableKey, {
+    cookieOptions: env.authCookies,
     cookies: {
       getAll: () => jar.getAll(),
       setAll: (all) => {
